@@ -533,3 +533,549 @@ REAL-TIME PIPELINE (runs during listening):
 ---
 
 *End of Session 8*
+
+
+---
+
+## 8.6 Data Ingestion System
+
+### Purpose
+
+The data ingestion system reads raw data, applies feature extraction code, and stores resulting feature values in the feature store.
+
+### Two Scenarios
+
+#### **Scenario 1: One-Time Extraction (Ad-Hoc)**
+- Extract a large amount of data once
+- May be a relatively ad-hoc process
+- Code designed to run once and complete
+
+#### **Scenario 2: Continuous Production System**
+- Many users or repeated use of data ingestion
+- Structure as on-demand, repeatable, monitored pipeline
+- Major variable: user code (feature extraction written by different teams)
+
+### Data Ingestion Pipeline Workflow
+
+```
+Raw Data Sources
+      ↓
+Data Ingestion System
+      ↓
+Feature Extraction Code (written by feature authors)
+      ↓
+Validation & Quality Checks
+      ↓
+Feature Store
+```
+
+### Supporting Systems for Feature Authors
+
+#### 1. **Versioning**
+**Problem:** Features change over time due to:
+- Bug fixes
+- Data source changes
+- Requirement changes
+- Performance improvements
+
+**Solution:**
+- Version each feature definition
+- Track history of changes
+- Avoid unintended consequences when updating features
+- Enable rollback if needed
+
+**Example:**
+```
+user_spend_v1 = sum of all purchases
+user_spend_v2 = sum of purchases in last 90 days (excludes very old data)
+user_spend_v3 = sum of purchases in last 90 days, excludes refunds
+```
+
+#### 2. **Testing Systems**
+**Components:**
+- **Unit tests:** Check feature extraction code for correctness
+- **Staging environment:** Run proposed feature extraction on sample data
+- **Analysis tools:** Show feature author basic statistics to verify correctness
+- **Human review:** Optional approval step for reliability concerns (e.g., external data dependencies)
+
+**Benefits:**
+- More productive feature authors
+- Catch bugs before production
+- Confidence in feature quality
+
+---
+
+## 8.7 Feature Store Core Responsibilities
+
+### 1. **Store Feature Definitions**
+
+**What:** Code or algorithm that extracts features
+
+**Example:**
+```python
+def user_total_purchases(user_id, lookback_days=90):
+    """Feature definition: Total purchases by user in last N days"""
+    orders = query_database(f"""
+        SELECT COUNT(*) as count
+        FROM orders
+        WHERE user_id = {user_id}
+        AND order_date > DATE_NOW() - INTERVAL {lookback_days} day
+    """)
+    return orders['count']
+```
+
+### 2. **Store Feature Values**
+
+**What:** The actual computed features ready to use
+
+**Format:** Depends on data type and access patterns:
+- **Structured:** Rows and columns (like a database table)
+- **Unstructured:** Binary blobs (images, videos, raw text)
+
+### 3. **Serve Features Efficiently**
+
+**Requirement:** Fast, low-latency retrieval
+
+**Key Metrics:**
+- Retrieval should take <1ms for typical queries
+- Must handle high throughput (thousands of features per second)
+- Cannot let expensive CPUs/accelerators wait on I/O
+
+### 4. **Coordinate with Metadata System**
+
+**Purpose:** Track lineage and understand data dependencies
+
+**Types of Metadata:**
+- **Feature metadata:** Which features are available, what do they mean, who owns them?
+- **Pipeline metadata:** How is this feature computed? What data sources? What transformations?
+
+---
+
+## 8.8 Feature Store API: Core Operations
+
+A good feature store provides clean APIs for:
+
+```python
+# 1. Register a new feature definition
+feature_store.register(
+    name="user_total_purchases_90d",
+    definition=user_total_purchases,
+    entity="user_id",
+    description="Total purchases in last 90 days"
+)
+
+# 2. Compute features for training
+training_features = feature_store.get_features(
+    entity_ids=user_ids,
+    feature_names=[
+        "user_total_purchases_90d",
+        "user_avg_purchase_value",
+        "user_last_purchase_days_ago"
+    ],
+    point_in_time=training_date  # Historical snapshot
+)
+
+# 3. Retrieve features for inference
+serving_features = feature_store.get_features_online(
+    entity_id=current_user_id,
+    feature_names=[
+        "user_total_purchases_90d",
+        "user_avg_purchase_value",
+        "user_last_purchase_days_ago"
+    ]
+)
+
+# 4. Update feature values
+feature_store.write_features(
+    entity_id=current_user_id,
+    features={
+        "user_total_purchases_90d": 15,
+        "user_avg_purchase_value": 450.50
+    }
+)
+```
+
+---
+
+## 8.9 Feature Store Replication and Deployment
+
+### Why Replication Matters
+
+ML systems have different infrastructure for training vs serving:
+
+```
+┌──────────────────────┐
+│   Training System    │
+│   (High Compute)     │
+└──────────────────────┘
+          ↓
+    ┌─────────────────────────────────┐
+    │   CENTRAL FEATURE STORE         │
+    │  (Single source of truth)       │
+    └─────────────────────────────────┘
+          ↓
+┌──────────────────────┐
+│   Serving System     │
+│   (Low Latency)      │
+└──────────────────────┘
+```
+
+### Replication Strategies
+
+#### **1. Central Location**
+- **Purpose:** Version control, lineage tracking, governance
+- **Deployment:** Data warehouse, cloud storage
+- **Use Case:** Audit trail, feature discovery, management
+
+#### **2. Replicated Near Training**
+- **Purpose:** Data locality for efficient training
+- **Deployment:** Data lake or distributed storage close to training cluster
+- **Benefit:** Train faster by reading locally rather than over network
+- **Tradeoff:** Might take 1-2 hours to replicate data
+
+#### **3. Replicated Near Serving**
+- **Purpose:** Ultra-low latency access for real-time predictions
+- **Deployment:** In-memory caches (Redis), fast key-value stores (DynamoDB)
+- **Latency:** <1ms retrieval
+- **Cost:** More expensive but necessary for real-time systems
+
+---
+
+## 8.10 Feature Store Types: Column vs Blob
+
+### Decision Criteria
+
+Ask these questions about your data:
+
+**Q1: Ordering**
+- Are we reading data in a particular order (e.g., timestamped logs)?
+- Or in no particular order?
+
+**Q2: Frequency**
+- Will we read features frequently?
+- Or only when training new models?
+
+**Q3: Volume Ratio**
+- Ratio of bytes/records read vs bytes/records written?
+- Reading-heavy (many reads per write) or balanced?
+
+**Q4: Update Pattern**
+- Ingested once and never changed?
+- Or frequently appended to with old data deleted?
+
+**Q5: Mutability**
+- Can feature values be updated?
+- Or is store append-only?
+
+**Q6: Privacy/Security**
+- Special privacy or security requirements?
+- Need data masking or encryption?
+
+### Type 1: Column-Oriented Store
+
+**Use When:**
+- Data is structured and decomposable into columns
+- Not all columns used in all models
+- Data is usually ordered (often by time)
+
+**Technology:**
+- Columnar databases: Apache Parquet, ORC, HBase
+- Data warehouses: BigQuery, Snowflake, Redshift
+
+**Advantages:**
+- Flexible: Select only needed columns for each model
+- Efficient: Columnar compression works well
+- Queryable: SQL support for complex queries
+
+**Example:**
+```
+user_id | total_purchases | avg_value | last_purchase_days | premium_member |
+1       | 25              | 450.50    | 5                  | 1              |
+2       | 8               | 125.75    | 45                 | 0              |
+3       | 102             | 320.00    | 2                  | 1              |
+```
+
+Models can choose different subsets of columns.
+
+### Type 2: Blob-Oriented Store
+
+**Use When:**
+- Data is fundamentally unordered
+- Mostly unstructured (images, videos, raw text)
+- Each entry is relatively self-contained
+
+**Technology:**
+- Object storage: S3, Azure Blob Storage, Google Cloud Storage
+- NoSQL databases: MongoDB, DynamoDB
+
+**Advantages:**
+- Efficient for unstructured data
+- Naturally handles variable-sized objects
+- Simple key-value access pattern
+
+**Example:**
+```
+user_id: "usr_12345"
+embedding: [binary data of 768 floating point numbers]
+image: [binary image data - millions of bytes]
+text: [uncompressed raw text]
+```
+
+---
+
+## 8.11 Feature Quality Evaluation System
+
+### Core Principle
+
+Before adding a feature to production, **quantify its value** relative to its cost.
+
+### Evaluation Methodology
+
+**Step 1: Establish Baseline**
+- Take existing production model
+- Measure current performance (accuracy, precision, recall, etc.)
+
+**Step 2: Test New Feature**
+- Retrain model with single new feature added
+- Measure new performance
+
+**Step 3: Calculate Improvement**
+```
+Improvement = New Performance - Baseline Performance
+```
+
+**Step 4: Run A/B Test**
+- Deploy new model to fraction of users
+- Compare against baseline model on real traffic
+- Measure real-world impact (not just metrics, but business KPIs)
+
+**Step 5: ROI Analysis**
+```
+ROI = Improvement in Model Performance / (Collection Cost + Processing Cost + Storage Cost + Maintenance Cost)
+
+Is ROI > threshold? → Deploy
+Is ROI ≤ threshold? → Don't deploy, try another feature
+```
+
+### Why ROI Matters
+
+**Scenario:**
+- New feature improves accuracy by 0.5%
+- But requires:
+  - Query external API (adds 500ms latency to predictions)
+  - Store 1TB of feature data monthly ($500/month)
+  - Maintain custom extraction code (5 hours/month)
+
+**Conclusion:** Even useful features might not be worth it!
+
+### Real Example: Facebook CTR Prediction
+
+**Finding:** When evaluating feature importance:
+- Top 10 features → ~50% of model's feature importance
+- Last 300 features → <1% of feature importance
+
+**Decision:** Don't bother maintaining the bottom 300 features. ROI is too low.
+
+---
+
+## 8.12 Offline vs Online Feature Stores
+
+### **Offline Store (For Training)**
+
+**Purpose:** Provide historical feature values for training ML models
+
+**Characteristics:**
+- **Storage:** Data warehouse, data lake (Parquet files, Snowflake, BigQuery)
+- **Latency:** 100ms-1s acceptable
+- **Data freshness:** Can be hours or days old
+- **Write pattern:** Batch writes (daily or hourly)
+- **Read pattern:** Batch reads (pull millions of features at once)
+
+**Example Use Case:**
+```
+# Training a model to predict customer churn
+training_data = feature_store.get_features_offline(
+    entity_ids=all_customers_2024,
+    feature_names=[...],
+    point_in_time="2024-01-01"  # Historical snapshot
+)
+# Returns millions of rows, all at once
+```
+
+### **Online Store (For Serving)**
+
+**Purpose:** Provide fresh feature values for real-time predictions
+
+**Characteristics:**
+- **Storage:** In-memory cache (Redis), fast key-value store (DynamoDB, Memcached)
+- **Latency:** <1ms (milliseconds)
+- **Data freshness:** Updated every few seconds to minutes
+- **Write pattern:** Real-time/streaming writes
+- **Read pattern:** Individual or small batch reads (10-1000 at a time)
+
+**Example Use Case:**
+```
+# User visits website
+user_id = 12345
+prediction_start_time = NOW()
+
+# Fetch features in real-time
+features = feature_store.get_features_online(
+    entity_id=user_id,
+    feature_names=[...],
+)
+# Returns in <1ms
+
+# Score prediction
+probability = model.predict(features)
+prediction_complete_time = NOW()
+# Total latency: <100ms (requirements vary)
+```
+
+### Synchronization Between Offline and Online
+
+**Challenge:** Keep values in sync
+
+**Approach:**
+```
+Data Pipeline:
+Raw Data → Feature Computation → Write to Offline Store → Cache in Online Store
+
+Point-in-time Consistency:
+Every row in offline store has timestamp
+Online store always pulls from same time period
+Prevents training-serving skew
+```
+
+---
+
+## 8.13 Training-Serving Skew Problem
+
+### The Core Problem
+
+**Scenario:**
+1. **Training Phase (3 months ago)**
+   - Compute feature "user_total_purchases"
+   - Training data: sum of all purchases = 15
+   - Model learns: users with 15+ purchases are valuable
+
+2. **Serving Phase (Today)**
+   - Same user logs in today
+   - Compute feature "user_total_purchases"  
+   - Feature extraction code has bug OR data source changed
+   - Feature value = 8 (different from training!)
+   - Model sees 8, predicts: not valuable
+   - **Result:** Wrong prediction! Training-serving skew.
+
+### Why It Happens
+
+| Cause | Example |
+|-------|---------|
+| **Different code paths** | Training uses SQL query, serving uses cached Redis values |
+| **Data drift** | Training data includes test transactions, serving doesn't |
+| **Timing issues** | Training features computed end-of-day, serving computed mid-day |
+| **Version mismatch** | Old version of feature code still running in serving |
+| **Data source changes** | Training used v1 of data API, serving uses v2 |
+
+### How Feature Stores Solve It
+
+**Single Source of Truth:**
+```
+Feature Definition (Code) → Single Feature Store
+
+Training: 
+  Read from Feature Store (Offline)
+  
+Serving:
+  Read from Feature Store (Online)
+  
+Result: Same feature definition, same computation, same values!
+```
+
+---
+
+## 8.14 Feature Store Infrastructure Architecture
+
+### Complete ML System with Feature Store
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│                    ML SYSTEM WITH FEATURE STORE                    │
+│                                                                    │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │              DATA COLLECTION & INGESTION                   │  │
+│  │  (APIs, Databases, Logs, Sensors, Social Networks)        │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                              ↓                                     │
+│  ┌────────────────────────────────────────────────────────────┐  │
+│  │         FEATURE ENGINEERING & EXTRACTION                  │  │
+│  │  (Transformations, Aggregations, Calculations)            │  │
+│  └────────────────────────────────────────────────────────────┘  │
+│                    ↙                           ↘                   │
+│  ┌──────────────────────────┐  ┌──────────────────────────┐       │
+│  │   OFFLINE FEATURE STORE  │  │  ONLINE FEATURE STORE    │       │
+│  │  (Training Data)         │  │  (Serving/Inference)     │       │
+│  │  - Historical features   │  │  - Cached features       │       │
+│  │  - Point-in-time data    │  │  - Real-time updates     │       │
+│  │  - 100ms-1s latency      │  │  - <1ms latency          │       │
+│  └──────────────────────────┘  └──────────────────────────┘       │
+│         ↓                               ↓                          │
+│  ┌────────────────────┐       ┌────────────────────┐              │
+│  │  MODEL TRAINING    │       │ MODEL INFERENCE    │              │
+│  │ (Data Scientists)  │       │ (Applications)     │              │
+│  └────────────────────┘       └────────────────────┘              │
+│         ↓                               ↓                          │
+│  ┌────────────────────┐       ┌────────────────────┐              │
+│  │  MODEL REGISTRY    │       │ PREDICTION SERVER  │              │
+│  │ (Store trained     │       │ (REST API, etc.)   │              │
+│  │  model artifacts)  │       │                    │              │
+│  └────────────────────┘       └────────────────────┘              │
+│                                        ↓                          │
+│                            ┌────────────────────┐                 │
+│                            │   APPLICATIONS     │                 │
+│                            │ (Recommendation,   │                 │
+│                            │  Ranking, etc.)    │                 │
+│                            └────────────────────┘                 │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 8.15 Popular Feature Store Solutions
+
+### Open Source
+
+| Solution | Characteristics |
+|----------|-----------------|
+| **Feast** | Google-backed, Kubernetes-native, supports many backends |
+| **Tecton** | Enterprise-grade, Python SDK, strong on ML ops |
+| **Hopsworks** | Community edition available, strong ML governance |
+
+### Commercial
+
+| Solution | Characteristics |
+|----------|-----------------|
+| **Databricks Feature Store** | Integrated with Databricks, Delta Lake-based |
+| **AWS SageMaker Feature Store** | Native AWS integration |
+| **Google Vertex AI Feature Store** | GCP integration |
+| **Azure ML Feature Store** | Azure integration |
+
+---
+
+## 8.16 Summary: Why Feature Stores Matter
+
+**Before Feature Stores:**
+- ❌ Each team builds features separately
+- ❌ Training and serving use different feature code (skew!)
+- ❌ No versioning or feature discovery
+- ❌ Lots of duplicate work
+
+**After Feature Stores:**
+- ✓ Single source of truth for feature definitions
+- ✓ Training and serving use identical features (no skew!)
+- ✓ Full versioning and lineage tracking
+- ✓ Share features across teams (compute once, use everywhere)
+- ✓ Faster time-to-production for new models
+- ✓ Better model monitoring and debugging
+
+**Bottom Line:** Feature stores transform feature engineering from an ad-hoc, error-prone process to a systematic, production-grade engineering discipline.

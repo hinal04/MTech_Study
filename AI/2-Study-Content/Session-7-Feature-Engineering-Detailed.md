@@ -541,3 +541,612 @@ HISTORICAL FEATURES:
 ---
 
 *End of Session 7*
+
+
+---
+
+## 7.7 Feature Definition and Feature Values
+
+### Feature Definition
+
+A **feature definition** is code (or algorithm or other written description) that describes the information being extracted from underlying data. It's NOT any specific instance of that data being extracted.
+
+**Example — Feature Definition (General Rule):**
+```
+"Source country of the current customer obtained by taking the customer's source IP address 
+and looking it up in the geolocation data service"
+```
+
+This is a feature definition. It's a blueprint for extracting information.
+
+### Feature Value
+
+A **feature value** is the specific output of a feature definition applied to incoming data.
+
+**Example — Feature Values (Specific Instances):**
+- "Dominican Republic"
+- "Russia"
+- "United States"
+
+These are feature values — the actual results of applying the feature definition to specific customers' IP addresses.
+
+### Key Insight
+
+| Concept | Definition | Example |
+|---------|-----------|---------|
+| **Feature Definition** | The algorithm/code that extracts information | "Extract country from IP address" |
+| **Feature Value** | The actual result of applying that algorithm | "India", "USA", "China" |
+| **Why This Matters** | Separating definition from value allows versioning, reuse, and updates | You can update the definition and recompute all values |
+
+---
+
+## 7.8 Lifecycle of a Feature
+
+Features are created, evaluated, used, updated, and eventually discarded. Understanding this lifecycle is critical for ML system reliability.
+
+### Complete Feature Lifecycle (Step by Step)
+
+#### 1. **Data Collection/Creation**
+- No data, no features!
+- You must collect or create data before creating features
+- Data quality at this stage affects everything downstream
+
+#### 2. **Data Cleaning/Normalization/Preprocessing**
+Coarser preprocessing steps that happen before feature extraction:
+- Eliminate obviously malformed examples
+- Scale input samples to a common set of values
+- Possibly delete specific data that shouldn't be trained on (compliance/policy reasons)
+
+**Why It Matters:** Features can't exist until data is clean and usable.
+
+#### 3. **Candidate Feature Definition Creation**
+Using either:
+- Subject matter expertise + human imagination, OR
+- Automated tools (AutoML, neural architecture search)
+
+Develop a hypothesis about which elements or combinations of data will help the model achieve its goals.
+
+#### 4. **Feature Value Extraction**
+Write code that:
+- Reads the input data
+- Extracts features from the raw data
+- Stores them for later use
+
+**Two Scenarios:**
+- **Simple (one-time use):** Extract inline as part of training
+- **Complex (repeated use):** Extract once, store for efficient and consistent reading
+
+**For Online Serving:** Need a version of this code that extracts the same features from values available at serving time (for inference).
+
+#### 5. **Storage of Feature Values in a Feature Store**
+- A dedicated place to store extracted feature values
+- Enables quick and consistent reading during training
+- Enables quick retrieval during inference
+- Acts as a repository for feature definitions
+
+#### 6. **Feature Definition Evaluation**
+Once features are extracted:
+- Build a model using them, OR
+- Add new features to an existing model
+- Evaluate how well they work
+
+**Two Phases:**
+- **Phase 1 (Coarse):** Does the feature provide ANY value? Should we continue?
+- **Phase 2 (Fine):** Continuously evaluate whether the feature is still working as expected over time
+
+#### 7. **Model Training and Serving**
+- Use the features to train models
+- Use the trained models for predictions
+- Monitor feature performance continuously
+
+#### 8. **Feature Definition Updates**
+Frequently need to update feature definitions:
+- To fix bugs
+- To improve the feature in some way
+- Due to changes in upstream data
+
+**Best Practice:** Version feature definitions so you can:
+- Track changes over time
+- Optionally reprocess old data with the new version
+- Rollback if needed
+
+#### 9. **Deletion of Feature Values** (Sometimes)
+May need to delete feature values from the feature store:
+- **For governance/policy reasons:** Compliance, privacy regulations
+- **For quality reasons:** Data is corrupted, sampled in a biased way, too old to be useful
+
+#### 10. **Discontinuation of Feature Definition** (Eventually)
+Eventually retire a feature definition when:
+- You find a better way to provide the same value
+- The world changes enough that the feature is no longer useful
+
+**Process:**
+1. Remove serving code that uses the feature
+2. Remove feature values from feature store
+3. Delete the feature extraction code
+4. Archive or delete historical record
+
+---
+
+## 7.9 Human-Driven Feature Engineering
+
+### The Manual Process
+
+Feature engineering traditionally starts with **human intuition** based on understanding the problem domain.
+
+#### Key Steps
+
+1. **Deep Domain Understanding**
+   - ML engineer spends time with dataset and problem
+   - Detailed consultation with subject matter experts
+   - More specificity = better features
+
+2. **Statistical Exploration**
+   - Use statistical tools to evaluate whether a feature will be useful
+   - Look at feature-to-target correlations
+   - Identify feature interactions
+
+3. **Feature Brainstorming**
+   - Generate a list of possible features
+   - Some will be more useful than others
+   - Humans generate and evaluate ideas using ML platform metrics
+
+4. **Iterative Refinement**
+   - Build models with candidate features
+   - Measure impact on model performance
+   - Keep good features, discard poor ones
+
+### Why Human Intuition Matters
+
+Humans understand:
+- **Domain knowledge:** Which variables should theoretically matter
+- **Data collection process:** Including systematic biases
+- **New data sources:** Humans can imagine collecting new data that might be relevant
+- **Causality:** Humans can reason about cause-and-effect relationships
+
+**Machines can only:**
+- Find patterns in existing data
+- Optimize based on observed correlations
+- Cannot understand why patterns exist
+
+---
+
+## 7.10 Algorithmic / Automated Feature Engineering
+
+### AutoML for Features
+
+For algorithmic feature engineering, the process is **considerably more automatic and data-bound**.
+
+#### What AutoML Can Do
+
+1. **Select from identified features** — Choose which features matter most
+2. **Programmatically apply transforms** — Automatically apply:
+   - Log scaling
+   - Thresholding
+   - Polynomial expansion
+   - Interaction terms
+
+3. **Learn embeddings** — Use neural networks to learn feature representations without explicitly specifying them
+
+#### Limitations of Automated Approaches
+
+Even the best AutoML systems:
+- **Can only identify features that exist in the data** — They cannot imagine new data sources
+- **Cannot understand data collection processes** — Systemic biases might not be obvious
+- **Cannot incorporate domain expertise** — They work purely from statistical patterns
+
+### Practical Insight
+
+**Best approach:** Hybrid
+
+- Use **human intuition** to identify promising high-level features
+- Use **automated tools** to optimize and transform those features
+- Use **continuous monitoring** to ensure features remain valuable
+
+---
+
+## 7.11 Feature Systems Architecture
+
+### Why Feature Systems Matter
+
+Modern ML systems require infrastructure to manage features because:
+
+1. **Many users** need access to the same features
+2. **Repeated use** means you can't extract features ad-hoc every time
+3. **Quality matters** — Errors in feature extraction corrupt all downstream models
+4. **Consistency required** — Same feature must be computed identically in training and serving
+
+### Three Core Subsystems
+
+#### 1. **Data Ingestion System**
+**Purpose:** Read raw data, apply feature extraction code, store results in feature store
+
+**Key Components:**
+
+- **Versioning**
+  - Feature versions track changes over time
+  - Prevents unintended consequences when updating features
+  - Allows rollback if needed
+
+- **Test Systems**
+  - Check feature extraction code for correctness
+  - Provide staging environment to test on sample data
+  - Basic analysis tools to verify feature is extracting expected values
+  - May require human review for reliability concerns (e.g., external data dependencies)
+
+#### 2. **Feature Store**
+**Purpose:** Centralized storage system for extracted features and labels
+
+**Core Responsibility:**
+- Store extracted feature definitions (the code/algorithm)
+- Store extracted feature values (the actual data)
+- Serve features quickly and consistently to training and inference systems
+- Maintain metadata about features
+
+**Why Feature Stores Matter:**
+- Prevents duplication of feature engineering across teams
+- Enables feature reuse and sharing
+- Significantly improved production readiness of ML in the industry
+
+**Key Features of a Good Feature Store:**
+
+| Feature | Purpose |
+|---------|---------|
+| **Store definitions** | Usually code that extracts feature from raw data |
+| **Store values** | The actual computed features ready to use |
+| **Serve efficiently** | Low-latency retrieval for training and inference |
+| **Coordinate metadata** | Integration with metadata systems for lineage tracking |
+
+#### 3. **Feature Quality Evaluation System**
+**Purpose:** Assess value of new features before integrating into production
+
+**Approach:**
+- Combine slightly different models with new features
+- Use A/B testing
+- Use model quality evaluation metrics
+- Quickly evaluate benefit of each new feature at low cost
+
+**Common Workflow:**
+1. Take existing model, retrain with single new feature
+2. Direct fraction of user requests to new model
+3. Evaluate performance on target task
+4. Decide: keep or eliminate the feature
+
+**Cost Consideration:**
+Even useful features might not be worth maintaining if:
+- Collection cost is high
+- Processing cost is high
+- Storage cost is high
+- Maintenance cost is high
+
+**Best Practice:** Calculate rough ROI (Return on Investment) for every new feature:
+```
+ROI = Improvement in Model Performance / (Collection Cost + Processing Cost + Storage Cost + Maintenance Cost)
+```
+
+---
+
+## 7.12 Feature Store Requirements and Design
+
+### Data Access Patterns
+
+When designing a feature store, ask:
+
+1. **Ordering:** Are we reading data in a particular order (e.g., timestamped logs) or in no particular order?
+2. **Frequency:** Will we read features frequently or only when training new models?
+3. **Volume ratio:** What is the ratio of bytes/records read to bytes/records written?
+4. **Update patterns:** Is data ingested once and never changed, or frequently appended/deleted?
+5. **Mutability:** Can feature values be updated, or is the store append-only?
+6. **Privacy/Security:** Are there special privacy or security requirements?
+
+### Feature Store Types: Column vs Blob
+
+#### **Column-Oriented (Structured Data)**
+- Data is structured and decomposable into columns
+- Not all columns used in all models
+- Usually ordered in some way (often by time)
+- **Most flexible and efficient for:** Tabular data, variable feature sets per model
+
+#### **Blob-Oriented (Unstructured Data)**
+- **Blob:** Binary Large Object
+- Data is fundamentally unordered, mostly unstructured
+- **More efficient for:** Raw images, videos, unstructured text, binary data
+
+### Replication Strategy
+
+Feature stores often need to be replicated:
+- **Near training systems:** Get best training value per dollar (data locality)
+- **Near serving systems:** Low-latency access for real-time predictions
+- **Central location:** Version control, lineage tracking, governance
+
+---
+
+## 7.13 Engineering Good Features
+
+### Principle: More Features ≠ Better Model
+
+**Myth:** "More features always improve model performance"
+
+**Reality:**
+- Features used in production models generally **grow over time** ✓
+- BUT more features doesn't always mean **better performance** ✗
+- Two critical factors to evaluate:
+  1. **Feature Importance:** Does this feature matter for predictions?
+  2. **Feature Generalization:** Will this feature work on unseen data?
+
+### Problems with Too Many Features
+
+#### 1. **Data Leakage Risk**
+- More features = more opportunities for data leakage
+- Leakage causes models to perform well on training data but fail in production
+
+#### 2. **Overfitting**
+- Too many features allow models to memorize training data
+- Poor generalization to new data
+
+#### 3. **Computational Cost (Training)**
+- More features = more computation required during training
+- Longer training times
+
+#### 4. **Computational Cost (Serving)**
+- More features = more memory required to serve model
+- Might require more expensive machines/instances
+- Increases operational costs
+
+#### 5. **Latency Issues**
+- Especially in online prediction scenarios
+- If features must be extracted from raw data at prediction time, extraction itself becomes a bottleneck
+- More features = longer inference time
+
+#### 6. **Technical Debt**
+- Useless features become technical debt
+- Whenever data pipeline changes, all affected features must be adjusted
+- Orphaned features accumulate maintenance burden
+
+### Feature Removal Strategy
+
+**Benefits of removing useless features:**
+- Faster model training
+- Faster inference
+- Lower computational costs
+- Easier maintenance
+
+**Best Practice:**
+- Remove features that don't contribute value
+- BUT store removed feature definitions (can add back later)
+- Share general feature definitions across teams/organization
+- Use feature stores to manage and reuse features
+
+---
+
+## 7.14 Feature Importance
+
+### Why Measure Feature Importance?
+
+Feature importance measures **how much model performance deteriorates if a feature is removed**.
+
+**Insight:** If removing a feature barely affects performance, that feature isn't important.
+
+### Methods to Measure Importance
+
+| Method | Use Case | Advantages |
+|--------|----------|-----------|
+| **Built-in importance functions** | XGBoost, LightGBM, Random Forest | Fast, model-specific, easy to compute |
+| **SHAP (SHapley Additive exPlanations)** | Model-agnostic, detailed analysis | Theoretically sound, explains individual predictions |
+| **InterpretML** | General interpretability | Comprehensive, multiple algorithms |
+
+### Practical Finding: Pareto Principle in Features
+
+**Facebook's empirical finding** on click-through rate prediction:
+- **Top 10 features** → account for ~50% of model's total feature importance
+- **Last 300 features** → contribute <1% of feature importance
+
+**Implication:** Most models are driven by a small set of truly important features. The long tail of features contributes minimally.
+
+---
+
+## 7.15 Feature Generalization
+
+### The Core Challenge
+
+**Goal:** ML models should make correct predictions on **unseen data**, not just memorize training data.
+
+**Requirement:** Features must **generalize** to unseen data.
+
+**Reality:** Not all features generalize equally!
+
+### Example: Spam Detection
+
+To predict whether a comment is spam:
+- **Comment ID** → NOT generalizable (each comment is unique)
+- **Username** → Somewhat generalizable (some users post more spam)
+- **Comment length** → Generalizable (spam often has patterns in length)
+- **Presence of URLs** → Generalizable (spam often contains suspicious links)
+
+### Two Aspects of Feature Generalization
+
+#### 1. **Feature Coverage**
+**Definition:** Percentage of samples that have a value for a feature.
+
+```
+Coverage = (Number of non-missing values / Total samples) × 100%
+```
+
+**Principles:**
+- Higher coverage = more generalizable
+- Features that appear in <1% of data are typically not useful
+- **Exception:** Sometimes rare features are useful if missingness is not random
+
+**Example:**
+- To predict "Will someone buy a house in next 12 months?"
+- Feature: "Number of children"
+- Problem: Only 1% of data has this value
+- Conclusion: Likely not useful due to low coverage
+
+**Coverage Drift:**
+- Coverage should be consistent between training and test data
+- If coverage differs significantly → indicates different data distributions
+- Coverage can change over time within the same dataset
+
+#### 2. **Distribution of Feature Values**
+**Definition:** How feature values are spread across the population.
+
+**Key Questions:**
+- Does distribution look normal or skewed?
+- Are there outliers?
+- Has distribution changed between training and serving?
+- Distribution change = potential model performance degradation
+
+---
+
+## 7.16 Data Encoding and Serialization
+
+### Why Encoding Matters
+
+Data exists in two representations:
+
+1. **In Memory** (Used by CPU)
+   - Objects, structs, lists, arrays, hash tables, trees
+   - Optimized for efficient access and manipulation
+   - **Example:** Python dictionary, Java object
+
+2. **On Disk / Over Network** (For Storage/Transmission)
+   - Self-contained sequence of bytes (e.g., JSON, Protocol Buffers, Parquet)
+   - Looks very different from in-memory representation
+   - **Example:** JSON file, bytes transmitted over HTTP
+
+### Translation Between Representations
+
+| Direction | Term | Also Called |
+|-----------|------|-----------|
+| In-Memory → Bytes | **Encoding** | Serialization, Marshalling |
+| Bytes → In-Memory | **Decoding** | Parsing, Deserialization, Unmarshalling |
+
+---
+
+## 7.17 Language-Specific Encoding Formats
+
+### Built-in Serialization Libraries
+
+Programming languages provide built-in support:
+
+| Language | Library |
+|----------|---------|
+| Java | `java.io.Serializable` |
+| Ruby | `Marshal` |
+| Python | `pickle` |
+
+### Why Built-in Formats Are Problematic
+
+#### ❌ **Deep Problems**
+
+1. **Integration Issues**
+   - Tied to specific programming language
+   - Reading in another language is difficult/impossible
+   - Prevents integrating with other organizations' systems
+
+2. **Security Vulnerabilities**
+   - Decoding needs to instantiate arbitrary classes
+   - Attackers can exploit this to execute arbitrary code
+   - Major security risk if untrusted data is decoded
+
+3. **Versioning Issues**
+   - Forward and backward compatibility often neglected
+   - Difficult to evolve format over time
+
+4. **Efficiency Problems**
+   - CPU time for encoding/decoding often not optimized
+   - Encoded size often bloated (Java serialization is infamous for this)
+   - Not designed for performance-critical applications
+
+### ⚠️ **Verdict**
+**Don't use language-specific encoding for anything other than very transient purposes!**
+
+---
+
+## 7.18 Standardized Encoding Formats
+
+### Common Textual Formats
+
+| Format | Characteristics |
+|--------|-----------------|
+| **XML** | Verbose, complex, hierarchical, human-readable |
+| **JSON** | Simple, human-readable, good web support, popular |
+| **CSV** | Lightweight, flat structure, less powerful than JSON |
+
+### Advantages of Standardized Encodings
+
+✓ Can be read/written by many programming languages
+✓ Human-readable (or at least mostly)
+✓ Wide industry support and tooling
+✓ Good for data interchange between organizations
+
+### JSON: Popular But With Quirks
+
+**Why JSON is popular:**
+- Built-in support by web browsers
+- Simple compared to XML
+- Reasonable balance of power vs. simplicity
+
+### Subtle Problems with Textual Formats
+
+#### 1. **Ambiguity in Number Encoding**
+
+**Problem in XML/CSV:**
+- Cannot distinguish between: `123` (number) vs `"123"` (string of digits)
+- Causes parsing errors and type confusion
+
+**Problem in JSON:**
+- JSON distinguishes strings from numbers ✓
+- BUT doesn't distinguish integers from floating-point
+- Doesn't specify precision
+- Large numbers >2^53 cannot be exactly represented (become inaccurate)
+
+**Workaround:**
+- Encode large numbers twice: once as JSON number, once as decimal string
+
+#### 2. **No Native Support for Binary Data**
+
+**Problem:**
+- JSON and XML good for Unicode text
+- No support for binary strings (sequences of bytes)
+
+**Workaround:**
+- Encode binary data as text using **Base64**
+- Increases data size by ~33%
+
+#### 3. **Optional Schema Support**
+
+**XML:**
+- Schema support exists but complicated
+- Schema languages are powerful but complex
+- XML schema usage is fairly widespread
+
+**JSON:**
+- Schema support optional
+- Many JSON tools don't bother with schemas
+- Applications must include additional validation code
+
+**CSV:**
+- NO schema at all
+- Application must define meaning of each row/column
+- Changes require manual handling
+
+---
+
+## 7.19 Summary: Why Feature Engineering Is Hard
+
+**Feature engineering is hard because:**
+
+1. **Domain knowledge required** → Must understand problem area deeply
+2. **Creative process** → Cannot be fully automated; requires intuition
+3. **Iterative** → Requires many experiments and refinements
+4. **System integration** → Must work reliably across training and serving
+5. **Maintenance burden** → Features must be monitored and updated over time
+6. **Scaling challenges** → Feature extraction must handle billions of data points
+7. **Quality matters** → Small errors propagate to all downstream models
+
+**Why it's worth the effort:**
+- Good features can improve model accuracy by 20-30%
+- Much larger impact than algorithm choice (2-3%)
+- Separates excellent ML systems from mediocre ones
