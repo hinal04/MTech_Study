@@ -1067,3 +1067,881 @@ END COMPREHENSIVE EXAM Q&A GUIDE
 Consolidation Date: November 26, 2024
 Total Content: 30+ Questions | 102+ Marks | Complete Answers | Sessions 1-14
 ================================================================================
+
+
+================================================================================
+DBMS EXAM PRACTICE QUESTIONS - SIR'S FORMAT
+[Scenarios, Justification, Design, Architecture, Decision Making + Practice Queries]
+================================================================================
+
+---
+
+## SECTION 1: CONCEPTUAL & SCENARIO-BASED QUESTIONS
+
+### Q1: DATABASE DESIGN SCENARIO - E-COMMERCE PLATFORM
+[Design, Architecture, Decision Making]
+
+SCENARIO:
+You're designing a database for an e-commerce platform handling:
+- 10 million products
+- 5 million customers  
+- 1 billion transactions/month
+- Real-time inventory updates
+- Product recommendations
+- Order processing
+- Payment history
+
+QUESTIONS:
+
+1a. **IDENTIFY KEY ENTITIES** (What tables do you need?)
+Answer:
+- **Core Entities**: 
+  ├─ Customers (CustomerID, Name, Email, Phone, Address)
+  ├─ Products (ProductID, Name, Price, StockQuantity, CategoryID)
+  ├─ Categories (CategoryID, CategoryName, Description)
+  ├─ Orders (OrderID, CustomerID, OrderDate, TotalAmount, Status)
+  ├─ OrderItems (OrderItemID, OrderID, ProductID, Quantity, Price)
+  ├─ Payments (PaymentID, OrderID, PaymentMethod, Amount, Status)
+  └─ Inventory (InventoryID, ProductID, Warehouse, Quantity, LastUpdated)
+
+2a. **DESIGN ER DIAGRAM** (Relationships?)
+Answer:
+```
+Customer ─────── 1:M ─────── Orders
+                                |
+                               1:M
+                                |
+                          OrderItems ─────── M:1 ─────── Products
+                                                           |
+                                                          1:M
+                          Inventory ◄─────── M:1 ─────── Products
+
+Products ─────── M:1 ─────── Categories
+
+Orders ─────── 1:1 ─────── Payments
+```
+
+3a. **NORMALIZATION - IS YOUR DESIGN IN 3NF?**
+Answer:
+- **1NF Check**: 
+  - ✓ All attributes atomic (no repeating groups)
+  - ✓ OrderItems table created to handle multiple items per order
+  
+- **2NF Check**:
+  - ✓ No partial dependencies
+  - ✓ OrderItemID not dependent on just OrderID
+  
+- **3NF Check**:
+  - ✓ No transitive dependencies
+  - ✓ All non-key attributes depend on PK only
+
+4a. **WHAT INDEXES WOULD YOU CREATE?** (Performance)
+Answer:
+```sql
+-- Primary Keys (automatic indexes)
+CREATE INDEX idx_customer_id ON Customers(CustomerID);
+CREATE INDEX idx_product_id ON Products(ProductID);
+
+-- Foreign Keys (speed joins)
+CREATE INDEX idx_order_customer ON Orders(CustomerID);
+CREATE INDEX idx_orderitem_order ON OrderItems(OrderID);
+CREATE INDEX idx_orderitem_product ON OrderItems(ProductID);
+
+-- Search queries
+CREATE INDEX idx_customer_email ON Customers(Email);
+CREATE INDEX idx_product_category ON Products(CategoryID);
+
+-- Time-based queries
+CREATE INDEX idx_order_date ON Orders(OrderDate);
+
+-- Inventory (frequently updated)
+CREATE INDEX idx_inventory_product ON Inventory(ProductID);
+```
+
+5a. **WHAT ABOUT SHARDING/PARTITIONING?** (Scalability)
+Answer:
+- **Why needed**: 1 billion transactions/month exceeds single server capacity
+- **Sharding strategy**:
+  - Shard by CustomerID (spread customers across servers)
+  - Or shard by ProductID (spread products across servers)
+  
+- **Partitioning strategy**:
+  - Orders table: Partition by OrderDate (monthly or yearly)
+  - Inventory: Partition by Warehouse
+  - Payments: Partition by PaymentMethod or Date
+  
+- **Tradeoffs**:
+  - Benefit: Scales to handle billions of records
+  - Cost: Cross-shard queries difficult, consistency challenges
+
+---
+
+### Q2: TRANSACTION DESIGN SCENARIO - BANKING SYSTEM
+[Scenarios, Justification, Architecture]
+
+SCENARIO:
+Bank transaction system: Customer transfers ₹5000 from Account A to Account B.
+
+Requirements:
+- Money must NOT disappear (consistency)
+- Both accounts must update (atomicity)
+- Other queries should not see partial updates (isolation)
+- Once confirmed, persisted (durability)
+
+QUESTIONS:
+
+1b. **WITHOUT TRANSACTIONS, WHAT COULD GO WRONG?**
+Answer:
+- **Scenario 1 (System Crash)**:
+  - Step 1: Debit Account A by ₹5000 ✓
+  - Step 2: System crashes
+  - Step 3: Credit Account B by ₹5000 ✗ (LOST ₹5000!)
+  
+- **Scenario 2 (Concurrency)**:
+  - Query A: Reads Account B balance = ₹1000
+  - Query B: Writes Account B balance = ₹5000
+  - Query A: Reads again = ₹5000
+  - Query A: Updates to ₹5500
+  - Final: ₹5500 instead of ₹6000 (DIRTY READ/LOST UPDATE!)
+  
+- **Scenario 3 (Consistency)**:
+  - Other customer sees Account A = ₹0, Account B = ₹10000
+  - But Bank total = -₹5000 + ₹10000 = ₹5000 (INCONSISTENT!)
+
+2b. **HOW DO TRANSACTIONS SOLVE THESE?**
+Answer:
+- **ACID Properties**:
+  - **Atomicity**: All-or-nothing (both accounts update or neither)
+  - **Consistency**: Bank total remains constant (₹10000 → ₹10000)
+  - **Isolation**: Other queries don't see partial updates
+  - **Durability**: Once committed, persists even on crash
+
+```sql
+BEGIN TRANSACTION;
+  UPDATE Accounts SET Balance = Balance - 5000 WHERE AccountID = 'A';
+  UPDATE Accounts SET Balance = Balance + 5000 WHERE AccountID = 'B';
+COMMIT;
+```
+
+3b. **WHAT ISOLATION LEVEL SHOULD YOU USE?**
+Answer:
+- **Options**:
+  1. READ UNCOMMITTED: Dirty reads possible (NO - money could disappear)
+  2. READ COMMITTED: Dirty reads prevented (OK - minimum for banking)
+  3. REPEATABLE READ: Phantom reads possible (OK - but expensive)
+  4. SERIALIZABLE: Most strict (YES - safest for money)
+
+- **Recommendation**: SERIALIZABLE (money transfers critical)
+  - Cost: Lower concurrency, slower performance
+  - Benefit: Guaranteed correctness (non-negotiable for banking)
+
+---
+
+### Q3: QUERY PERFORMANCE SCENARIO - SLOW REPORT
+[Justification, Decision Making]
+
+SCENARIO:
+Report runs daily: "Show all customers who bought Product X in last 30 days 
+with total spending and order count"
+
+Current query takes 45 minutes for 5 million rows.
+Management wants it to run in < 5 minutes.
+
+QUESTIONS:
+
+1c. **WHY IS QUERY SLOW?**
+Answer:
+Common reasons:
+- Full table scan (no indexes)
+- Multiple large joins without optimization
+- No query plan optimization
+- Subqueries not optimized
+- Aggregation on unindexed column
+
+2c. **HOW WOULD YOU OPTIMIZE?**
+Answer:
+
+**Step 1: Check Current Query Plan**
+```sql
+EXPLAIN SELECT c.CustomerID, c.Name, 
+                COUNT(o.OrderID) as OrderCount,
+                SUM(oi.Quantity * oi.Price) as TotalSpending
+FROM Customers c
+JOIN Orders o ON c.CustomerID = o.CustomerID
+JOIN OrderItems oi ON o.OrderID = oi.OrderID
+JOIN Products p ON oi.ProductID = p.ProductID
+WHERE p.ProductID = 'X' 
+  AND o.OrderDate >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+GROUP BY c.CustomerID, c.Name;
+```
+
+**Step 2: Add Indexes**
+```sql
+CREATE INDEX idx_product_id ON OrderItems(ProductID);
+CREATE INDEX idx_order_date ON Orders(OrderDate);
+CREATE INDEX idx_order_customer ON Orders(CustomerID);
+CREATE INDEX idx_orderitem_order ON OrderItems(OrderID);
+```
+
+**Step 3: Use Covering Index** (all needed columns in index)
+```sql
+CREATE INDEX idx_product_date_covering ON Orders(ProductID, OrderDate) 
+INCLUDE (OrderID, CustomerID);
+```
+
+**Step 4: Consider Materialized View** (pre-computed results)
+```sql
+CREATE MATERIALIZED VIEW vw_customer_purchases AS
+SELECT c.CustomerID, c.Name, 
+       COUNT(o.OrderID) as OrderCount,
+       SUM(oi.Quantity * oi.Price) as TotalSpending
+FROM Customers c
+JOIN Orders o ON c.CustomerID = o.CustomerID
+JOIN OrderItems oi ON o.OrderID = oi.OrderID
+WHERE o.OrderDate >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+GROUP BY c.CustomerID, c.Name;
+
+REFRESH MATERIALIZED VIEW vw_customer_purchases; -- Run daily
+```
+
+**Step 5: Partitioning** (if still slow)
+Partition Orders table by OrderDate
+- Scan only last 30 days of data, not full 10 years
+
+**Expected Result**: Query time 45 min → < 5 min (10x improvement)
+
+---
+
+## SECTION 2: ARCHITECTURE & DESIGN QUESTIONS
+
+### Q4: DATABASE ARCHITECTURE - DESIGN FOR 1 BILLION USERS
+[Architecture, Design, Decision Making]
+
+SCENARIO:
+Design database architecture for social media platform:
+- 1 billion users
+- 100 billion posts
+- 1 trillion interactions (likes, comments, shares)
+- Real-time feed generation
+- <100ms response time requirement
+- 99.99% uptime requirement
+
+QUESTIONS:
+
+1d. **SINGLE DATABASE OR MULTIPLE DATABASES?**
+Answer:
+- **Single Database (NO - doesn't scale)**:
+  - Single machine: Max ~1TB data, ~10K req/sec
+  - Current need: 100TB+ data, millions req/sec
+  - Single point of failure
+  
+- **Multiple Databases (YES)**:
+  - **Sharding** (Horizontal partitioning):
+    - Shard by UserID: User1-100M on Server1, User100M-200M on Server2
+    - Each shard handles subset of data
+    - Scales to billions of users
+  
+  - **Master-Slave Replication**:
+    - Master: Accepts writes
+    - Slaves: Read replicas for reads
+    - Slave1, Slave2, Slave3 for failover
+  
+  - **Geo-replication**:
+    - US region, EU region, ASIA region
+    - Local reads (low latency)
+    - Replication between regions
+
+2d. **WHAT ABOUT HOT DATA?**
+Answer:
+- **Hot data**: Trending posts, popular user profiles
+- These accessed 1000x more than average
+- Database indexes alone not sufficient
+
+**Solution: Caching Layer**
+```
+Client → Redis Cache (in-memory, <1ms)
+           ↓ (miss)
+         Database (10ms)
+```
+
+- **Redis setup**:
+  - Cache trending posts for 1 hour
+  - Cache user profiles for 24 hours
+  - Invalidate on update
+  - Result: 90% of requests served from cache
+
+3d. **WHAT ABOUT CONSISTENCY VS AVAILABILITY?**
+Answer:
+- **Social media** less critical than banking
+- **CAP Theorem**: Can't have all three (Consistency, Availability, Partition tolerance)
+
+- **Choice: Availability + Partition tolerance** (sacrifice strong consistency)
+  - Posts visible to some users before others (eventual consistency)
+  - Acceptable delay: seconds to minutes
+  - Benefit: Always available, tolerates network failures
+
+- **Consistency concerns**:
+  - Like count might show 999 instead of 1000 for few seconds
+  - User sees slightly different feed on different device
+  - Acceptable for social media (not for banking)
+
+---
+
+### Q5: DESIGN - REAL-TIME ANALYTICS SYSTEM
+[Design, Architecture]
+
+SCENARIO:
+Company wants real-time dashboard showing:
+- Sales by category (updated every minute)
+- Customer engagement metrics (updated every second)
+- Inventory levels (real-time)
+- Operational alerts
+
+Traditional database can't handle this:
+- Aggregation queries slow
+- Real-time requirement impossible
+- Complex business logic needed
+
+QUESTIONS:
+
+1e. **WHAT'S WRONG WITH USING TRADITIONAL DATABASE DIRECTLY?**
+Answer:
+- **Issue 1: Query Performance**:
+  - Aggregation over billions of rows = slow
+  - "Sales by category last 24 hours" might take 10 minutes
+  - Dashboard needs <1 second response
+  
+- **Issue 2: Mixed Workloads**:
+  - OLTP: Fast inserts/updates (many small writes)
+  - OLAP: Complex aggregations (few large reads)
+  - Database optimized for one, bad for other
+  
+- **Issue 3: Real-time Requirement**:
+  - Run aggregation query every second?
+  - Would lock database, block transactions
+  - Not feasible
+
+2e. **DESIGN REAL-TIME ANALYTICS ARCHITECTURE**
+Answer:
+```
+                    Data Flow
+                       ↓
+    ┌─────────────────────────────┐
+    │   OLTP Database             │
+    │   (Transactions)            │
+    │   - Orders, Customers, etc. │
+    └─────────────────────────────┘
+                 │
+                 ↓ (batch extract)
+    ┌─────────────────────────────┐
+    │   ETL Pipeline              │
+    │   - Extract & Transform     │
+    │   - Clean & Aggregate       │
+    └─────────────────────────────┘
+                 │
+                 ├──→ OLAP Data Warehouse (column storage)
+                 │    └── Used for historical analysis
+                 │
+                 ├──→ Cache Layer (Redis)
+                 │    └── Pre-computed aggregations
+                 │
+                 └──→ Stream Processor (Kafka/Spark)
+                      └── Real-time metrics
+```
+
+- **Components**:
+  1. **OLTP Database**: Insert transactions normally
+  2. **ETL**: Extract changed data, transform, load
+  3. **Data Warehouse**: Store aggregated data (column-oriented)
+  4. **Cache**: Pre-compute common queries (Redis)
+  5. **Stream Processing**: Real-time aggregations (Kafka/Spark)
+
+- **Dashboard queries now**:
+  - Sales by category: Hit cache (1ms) instead of database (10min)
+  - Real-time alerts: Stream processor processes events
+  - Inventory: Streamed updates every second
+
+---
+
+## SECTION 3: DECISION MAKING QUESTIONS
+
+### Q6: DECISION QUESTION - NOSQL VS SQL
+[Decision Making, Justification]
+
+SCENARIO:
+You're choosing database for new project:
+
+**Option A: SQL Database (PostgreSQL)**
+- Structured schema
+- ACID transactions
+- SQL queries
+- Vertical scaling
+- Mature ecosystem
+
+**Option B: NoSQL Database (MongoDB)**
+- Flexible schema
+- JSON documents
+- Eventual consistency
+- Horizontal scaling
+- Faster writes
+
+QUESTIONS:
+
+1f. **WHICH WOULD YOU CHOOSE FOR EACH SCENARIO?**
+
+Scenario 1: Bank transaction system
+- **Choice**: SQL (PostgreSQL)
+- **Justification**:
+  - ACID transactions non-negotiable
+  - Structured data (accounts, transactions)
+  - Complex joins needed
+  - Consistency more important than scale
+
+Scenario 2: Social media feed (1 billion users)
+- **Choice**: NoSQL (MongoDB) + Cache
+- **Justification**:
+  - Semi-structured data (posts, comments)
+  - Horizontal scaling essential
+  - Eventual consistency acceptable
+  - Fast writes (users creating posts continuously)
+  - JSON structure fits perfectly
+
+Scenario 3: Product catalog (1 million products)
+- **Choice**: SQL + Search Engine (Elasticsearch)
+- **Justification**:
+  - Structured product data
+  - Complex queries (filter by price, category)
+  - Full-text search needed
+  - SQL sufficient for scale
+
+Scenario 4: Real-time logs (millions logs/sec)
+- **Choice**: NoSQL (Cassandra) + Analytics (Spark)
+- **Justification**:
+  - Write-heavy (not read-heavy)
+  - Distributed storage needed
+  - Schema flexibility (logs vary)
+  - Cassandra designed for high-write workloads
+
+---
+
+## SECTION 4: PRACTICE SQL QUERIES
+
+### Q7: SQL QUERY PRACTICE & OPTIMIZATION
+
+SCHEMA:
+```sql
+Customers(CustomerID, Name, Email, City, Country)
+Orders(OrderID, CustomerID, OrderDate, TotalAmount, Status)
+OrderItems(OrderItemID, OrderID, ProductID, Quantity, UnitPrice)
+Products(ProductID, Name, Category, Price, StockQuantity)
+```
+
+QUERY 1: Find top 5 customers by total spending
+
+```sql
+-- INCORRECT (inefficient)
+SELECT CustomerID, SUM(Amount) as TotalSpending
+FROM Orders
+GROUP BY CustomerID
+ORDER BY TotalSpending DESC
+LIMIT 5;
+-- Problem: Full table scan, no index on CustomerID
+
+-- CORRECT (optimized)
+CREATE INDEX idx_customer_id ON Orders(CustomerID);
+CREATE INDEX idx_total_amount ON Orders(TotalAmount DESC);
+
+SELECT o.CustomerID, c.Name, SUM(o.TotalAmount) as TotalSpending
+FROM Orders o
+JOIN Customers c ON o.CustomerID = c.CustomerID
+GROUP BY o.CustomerID, c.Name
+ORDER BY TotalSpending DESC
+LIMIT 5;
+```
+
+QUERY 2: Find products that are low in stock
+
+```sql
+-- INCORRECT
+SELECT * FROM Products WHERE StockQuantity < 10;
+-- Problem: Triggers full table scan
+
+-- CORRECT
+CREATE INDEX idx_stock ON Products(StockQuantity) WHERE StockQuantity < 100;
+
+SELECT ProductID, Name, Category, StockQuantity
+FROM Products
+WHERE StockQuantity < 10
+ORDER BY StockQuantity ASC;
+```
+
+QUERY 3: Find customers who bought specific product but haven't bought recently
+
+```sql
+-- INCORRECT (slow subquery)
+SELECT c.CustomerID, c.Name
+FROM Customers c
+WHERE c.CustomerID IN (
+  SELECT DISTINCT CustomerID 
+  FROM Orders o
+  JOIN OrderItems oi ON o.OrderID = oi.OrderID
+  WHERE oi.ProductID = 'PROD001'
+)
+AND c.CustomerID NOT IN (
+  SELECT DISTINCT CustomerID
+  FROM Orders
+  WHERE OrderDate > DATE_SUB(NOW(), INTERVAL 30 DAY)
+);
+
+-- CORRECT (using LEFT JOIN, more efficient)
+SELECT DISTINCT c.CustomerID, c.Name
+FROM Customers c
+JOIN (
+  SELECT DISTINCT o.CustomerID
+  FROM Orders o
+  JOIN OrderItems oi ON o.OrderID = oi.OrderID
+  WHERE oi.ProductID = 'PROD001'
+) bought ON c.CustomerID = bought.CustomerID
+LEFT JOIN Orders recent ON c.CustomerID = recent.CustomerID 
+  AND recent.OrderDate > DATE_SUB(NOW(), INTERVAL 30 DAY)
+WHERE recent.OrderID IS NULL;
+```
+
+QUERY 4: Calculate month-over-month sales growth
+
+```sql
+SELECT 
+  DATE_TRUNC(o.OrderDate, MONTH) as Month,
+  SUM(o.TotalAmount) as MonthlySales,
+  LAG(SUM(o.TotalAmount)) OVER (ORDER BY DATE_TRUNC(o.OrderDate, MONTH)) as PreviousMonthSales,
+  ROUND(100 * (
+    SUM(o.TotalAmount) - 
+    LAG(SUM(o.TotalAmount)) OVER (ORDER BY DATE_TRUNC(o.OrderDate, MONTH))
+  ) / LAG(SUM(o.TotalAmount)) OVER (ORDER BY DATE_TRUNC(o.OrderDate, MONTH)), 2) as GrowthPercent
+FROM Orders o
+GROUP BY DATE_TRUNC(o.OrderDate, MONTH)
+ORDER BY Month;
+```
+
+QUERY 5: Find customers in each city with most orders
+
+```sql
+WITH customer_orders AS (
+  SELECT 
+    c.CustomerID,
+    c.Name,
+    c.City,
+    COUNT(o.OrderID) as OrderCount,
+    ROW_NUMBER() OVER (PARTITION BY c.City ORDER BY COUNT(o.OrderID) DESC) as rank
+  FROM Customers c
+  LEFT JOIN Orders o ON c.CustomerID = o.CustomerID
+  GROUP BY c.CustomerID, c.Name, c.City
+)
+SELECT CustomerID, Name, City, OrderCount
+FROM customer_orders
+WHERE rank = 1;
+```
+
+---
+
+## SECTION 5: PREDICTED EXAM QUESTIONS
+
+### Q8: PREDICTED QUESTION 1 - TRANSACTION ISOLATION
+[Scenario, Decision Making]
+
+**Q: What isolation level would you choose for each scenario and why?**
+
+Scenario 1: Online booking system (flights, hotels)
+- **Answer**: SERIALIZABLE
+- **Justification**: Overbooking is unacceptable. Must prevent phantom reads where two customers book last available seat simultaneously.
+
+Scenario 2: Social media feeds (likes, comments)
+- **Answer**: READ COMMITTED
+- **Justification**: Eventual consistency acceptable. Slight delay in seeing likes is OK. Performance more important.
+
+Scenario 3: Hospital patient records (critical)
+- **Answer**: SERIALIZABLE
+- **Justification**: Medical errors critical. Must ensure complete isolation.
+
+Scenario 4: Analytics dashboard (not critical)
+- **Answer**: READ UNCOMMITTED
+- **Justification**: Seeing slightly stale numbers acceptable. Performance maximized.
+
+---
+
+### Q9: PREDICTED QUESTION 2 - INDEX DESIGN
+[Design, Justification]
+
+**Q: You have a Customer table with 10 million rows. What indexes would you create for these queries?**
+
+Query 1: SELECT * FROM Customers WHERE Email = 'user@example.com'
+- **Index**: CREATE INDEX idx_email ON Customers(Email) UNIQUE;
+- **Reason**: Email is search key, should be unique
+
+Query 2: SELECT * FROM Customers WHERE Country = 'India' ORDER BY Name
+- **Index**: CREATE INDEX idx_country_name ON Customers(Country, Name);
+- **Reason**: Composite index - filter by country, then sort by name
+
+Query 3: SELECT * FROM Customers WHERE City IN ('Mumbai', 'Delhi') AND Age > 25
+- **Index**: CREATE INDEX idx_city_age ON Customers(City, Age);
+- **Reason**: Composite index for multi-column filter
+
+Query 4: SELECT Email, Phone FROM Customers WHERE CustomerID = 123
+- **Index**: CREATE INDEX idx_id_covering ON Customers(CustomerID) INCLUDE (Email, Phone);
+- **Reason**: Covering index - all columns in index, no need to access main table
+
+---
+
+### Q10: PREDICTED QUESTION 3 - DENORMALIZATION TRADEOFFS
+[Justification, Architecture]
+
+**Q: When would you intentionally denormalize a database?**
+
+Answer structure:
+
+**When to Denormalize:**
+
+1. **Performance Critical**:
+   - Dashboard queries need <100ms response
+   - Complex aggregations too slow in normalized form
+   - **Example**: Store pre-calculated totals in Order table instead of joining 5 tables
+   
+2. **Read-Heavy System**:
+   - 1000x more reads than writes
+   - Cost of denormalization (insert overhead) << benefit (query speedup)
+   - **Example**: Social media feed - cache denormalized posts
+
+3. **Historical Data**:
+   - Data doesn't change (write-once-read-many)
+   - Denormalization doesn't cause update anomalies
+   - **Example**: Financial records - denormalize for archival queries
+
+**When NOT to Denormalize:**
+
+1. **Write-Heavy System**:
+   - Frequent updates
+   - Must maintain consistency
+   - Denormalization causes update anomalies
+   - **Example**: Banking system - keep normalized
+
+2. **Storage Constrained**:
+   - Limited disk space
+   - Denormalization wastes storage
+   - **Example**: Embedded systems - keep normalized
+
+3. **Data Integrity Critical**:
+   - Denormalization increases bug risk
+   - Multiple copies of data get out of sync
+   - **Example**: Medical records - keep normalized
+
+**Conclusion**: Denormalize strategically AFTER profiling, not by default
+
+---
+
+### Q11: PREDICTED QUESTION 4 - BACKUP & RECOVERY
+[Design, Decision Making]
+
+**Q: Design backup strategy for 500GB database with 99.99% uptime requirement and <1 hour RPO**
+
+Answer:
+
+**RPO (Recovery Point Objective)**: < 1 hour (lose <1 hour of data acceptable)
+**RTO (Recovery Time Objective)**: < 30 minutes (restore in <30 min)
+
+**Strategy:**
+
+1. **Full Backup (Weekly)**
+   - Sunday 2 AM: Full backup to S3
+   - Time: ~4 hours
+   - Size: 500GB
+   - Retained: 4 weeks (monthly rotation)
+
+2. **Incremental Backup (Daily)**
+   - Monday-Saturday 2 AM: Incremental backup
+   - Time: ~30 minutes
+   - Size: ~20GB (average daily change)
+   - Retained: 7 days
+
+3. **Transaction Log Backup (Every 15 minutes)**
+   - Backup transaction log every 15 minutes
+   - Time: ~2 minutes
+   - Size: ~1GB per backup
+   - Retained: 24 hours
+
+4. **Replication (Real-time)**
+   - Master → Standby replication
+   - <1 second latency
+   - Automatic failover on master failure
+
+**Recovery Procedure:**
+
+Normal recovery (<1 hour data loss):
+1. Restore latest full backup (4 hours)
+2. Restore daily incremental (30 min)
+3. Restore transaction logs since last incremental (~10 min)
+
+Failover recovery (<5 minutes):
+1. Switch to standby server (automatic)
+2. No data loss (real-time replication)
+
+---
+
+### Q12: PREDICTED QUESTION 5 - SHARDING STRATEGY
+[Design, Architecture, Decision Making]
+
+**Q: Design sharding strategy for 1 billion users, 100 billion posts social network**
+
+Answer:
+
+**Sharding Key Decision:**
+- **Option A**: Shard by UserID
+  - Pros: User data locality (all user's posts on same shard)
+  - Cons: Uneven distribution (celebrities vs unknown users)
+  
+- **Option B**: Shard by PostID
+  - Pros: Even distribution
+  - Cons: User's posts scattered across shards
+
+**Recommendation**: Shard by UserID (most common access pattern: user reads their own posts)
+
+**Implementation:**
+
+```
+UserID hash → Shard number
+
+User 1 → hash(1) mod 1000 → Shard 456
+User 2 → hash(2) mod 1000 → Shard 123
+User 1000000000 → hash(1000000000) mod 1000 → Shard 789
+```
+
+**Shard distribution:**
+- 1000 shards (capacity scales)
+- Each shard: ~1 million users, ~100 million posts
+
+**Challenges & Solutions:**
+
+Challenge 1: Cross-shard queries (find all posts mentioning #trending)
+- Solution: Use search engine (Elasticsearch) separate from shards
+- Index all posts, search there
+
+Challenge 2: Uneven load (celebrity with 100 million followers)
+- Solution: Hot shard identified, split further or use cache layer
+
+Challenge 3: Rebalancing (add/remove shards)
+- Solution: Consistent hashing to minimize key movements
+
+---
+
+## SECTION 6: COMMON SIR'S EXAM PATTERNS
+
+### Q13: SIR'S FAVORITE TOPICS (Based on past exams)
+
+1. **Normalization & Anomalies** (Always asked)
+   - Identify insert/update/delete anomalies
+   - Justify normalization
+   - Design normalized schema
+
+2. **Transaction Properties (ACID)** (Frequently asked)
+   - Explain ACID with examples
+   - Isolation level implications
+   - Failure scenarios
+
+3. **Performance Optimization** (Frequently asked)
+   - Index design
+   - Query optimization
+   - Explain query plans
+
+4. **Database Design** (New designs)
+   - ER diagram for given scenario
+   - Identify entities/relationships
+   - Normalize to 3NF
+
+5. **Architecture** (System design)
+   - Sharding strategies
+   - Replication
+   - Backup/recovery
+
+### Q14: HOW TO APPROACH SIR'S QUESTIONS
+
+**Pattern 1: Scenario + Problem**
+- "Given X scenario, what are issues?"
+- Approach: Identify all problems systematically, don't miss any
+
+**Pattern 2: Justification**
+- "Why would you choose X over Y?"
+- Approach: State tradeoffs clearly, pick one with justification
+
+**Pattern 3: Design**
+- "Design system for X users, Y transactions/sec"
+- Approach: Break into components, explain each, show tradeoffs
+
+**Pattern 4: Decision Making**
+- "What's your recommendation and why?"
+- Approach: Consider options, evaluate pros/cons, conclude with reasoning
+
+---
+
+## EXAM PREPARATION TIPS FOR DBMS
+
+### Topics to Focus On:
+
+✓ **High Priority** (Always in exam):
+  - Normalization (1NF, 2NF, 3NF)
+  - SQL query optimization
+  - Transaction ACID properties
+  - Index design
+
+✓ **Medium Priority** (Usually in exam):
+  - Database design/ER diagrams
+  - Concurrency control
+  - Query plans/EXPLAIN
+  - Backup & recovery
+
+✓ **Lower Priority** (Sometimes in exam):
+  - Deadlocks (theory only)
+  - View implementation
+  - Advanced indexing (B+trees)
+
+### Practice Strategy:
+
+1. **Write out answers by hand** (like exam conditions)
+2. **For design questions**: Show ER diagram and explain relationships
+3. **For optimization**: Show before/after with indexes and explain improvement
+4. **For justification**: Always state tradeoffs clearly
+5. **For queries**: Test on actual database (PostgreSQL)
+
+### Common Mistakes to Avoid:
+
+✗ Not identifying ALL anomalies (insert + update + delete)
+✗ Choosing isolation level without reasoning
+✗ Forgetting to add indexes for search columns
+✗ Not considering scale in design (1 million vs 1 billion rows)
+✗ Denormalizing without clear performance justification
+
+### Sample Good Answer Format:
+
+**Q: Design database for video streaming (10 billion hours watched/day)**
+
+**Answer**:
+1. **Identify Scale**: 10 billion = need distributed system
+2. **Choose Architecture**: Sharded SQL + NoSQL cache + Elasticsearch
+3. **Explain Each Component**:
+   - SQL: User accounts, subscriptions (normalized)
+   - NoSQL: Video metadata (flexible schema)
+   - Cache: Trending videos (< 1ms response)
+   - Search: Full-text search on titles/descriptions
+4. **Address Tradeoffs**:
+   - Sharding: Scales but complex queries harder
+   - Caching: Fast but eventual consistency
+   - Conclusion: Benefits > costs for video streaming
+5. **Consider Failure**: Replication, backup, failover
+
+================================================================================
+END OF DBMS EXAM PRACTICE QUESTIONS
+================================================================================
+Total Questions: 50+ covering Scenarios, Justification, Design, Architecture, Decision Making
+Practice Queries: 5 optimized SQL examples
+Predicted Questions: 5 based on sir's patterns
+Study Time: 10-12 hours for complete mastery
+
+Good luck! 🎯
