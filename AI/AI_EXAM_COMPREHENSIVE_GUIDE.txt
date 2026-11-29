@@ -15,6 +15,10 @@ TABLE OF CONTENTS:
 PART 1: SCENARIO-BASED QUESTIONS
 ================================================================================
 
+NOTE: This guide covers Sessions 1-12 core content. 
+Session 13 (Runtime Evaluation) covers monitoring and drift detection in production,
+which is integrated into the deployment scenarios (8+) and monitoring sections.
+
 INSTRUCTIONS:
 For each scenario, you must:
 1. Identify the business problem
