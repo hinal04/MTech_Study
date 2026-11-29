@@ -1,0 +1,620 @@
+================================================================================
+AI SYSTEMS: DESIGN DECISION FRAMEWORK
+Decision trees for common architectural choices
+================================================================================
+
+PART 1: CHOOSING THE LEARNING PARADIGM
+================================================================================
+
+DECISION TREE: What type of learning?
+
+START: We have business problem
+    ↓
+Q1: Do we have labeled data? (examples with correct answers?)
+    
+    YES → Q2: Does relationship between inputs and outputs change?
+    │        
+    │        NO → SUPERVISED LEARNING ✓
+    │            Use when: Clear ground truth, stable relationship
+    │            Examples: Fraud detection, disease diagnosis, price prediction
+    │            
+    │        YES → Q2.5: Need to adapt as world changes?
+    │                YES → ONLINE LEARNING or REINFORCEMENT LEARNING
+    │                      (Relearn frequently or learn from interactions)
+    │                NO → SUPERVISED + CONTINUOUS RETRAINING
+    │                     (Retrain periodically as data evolves)
+    │
+    NO → Q3: Do we have interaction/feedback data?
+         │
+         YES → Q4: Is there clear reward signal? (what constitutes success?)
+         │        
+         │        YES → REINFORCEMENT LEARNING ✓
+         │            Use when: Sequential decisions, delayed rewards
+         │            Examples: Game playing, robotics, trading
+         │            
+         │        NO → UNSUPERVISED + WEAKLY SUPERVISED ✓
+         │            Learn from user interactions/clicks as weak signal
+         │
+         NO → Q5: What's business goal?
+              │
+              EXPLORE PATTERNS → UNSUPERVISED LEARNING ✓
+              │                  Use when: Clustering, anomaly detection
+              │                  Examples: Customer segmentation, fraud detection
+              │
+              EXTRACT FEATURES → UNSUPERVISED LEARNING ✓
+              │                  Examples: Embedding learning, dimensionality reduction
+              │
+              CREATE LABELS → ACTIVE/WEAK LEARNING
+                             First get some labels, then switch to supervised
+
+DECISION FRAMEWORK: Supervised vs Unsupervised
+┌─────────────────────────────────────────────────┐
+│ SUPERVISED LEARNING                             │
+│ ✓ Clear learning signal (labels)               │
+│ ✓ Well-defined success metric                  │
+│ ✓ Binary/multiclass classification or regression
+│ ✓ Examples: Classification, ranking, prediction
+│                                                 │
+│ Challenges:                                     │
+│ ✗ Labeling cost (10-100k labeled examples)     │
+│ ✗ Label quality issues                         │
+│ ✗ Class imbalance (rare events)                │
+│                                                 │
+│ Solutions:                                      │
+│ · Transfer learning (pre-trained models)       │
+│ · Active learning (smart sampling)             │
+│ · Weak labels (automatic signals)              │
+│ · Synthetic data (generate examples)           │
+└─────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────┐
+│ UNSUPERVISED LEARNING                           │
+│ ✓ No labels needed                             │
+│ ✓ Discover patterns from data                  │
+│ ✓ Examples: Clustering, anomaly detection      │
+│                                                 │
+│ Challenges:                                     │
+│ ✗ No clear success metric (how good is clustering?)
+│ ✗ Harder to validate (no ground truth)         │
+│ ✗ Results harder to interpret                  │
+│                                                 │
+│ Solutions:                                      │
+│ · Hybrid: unsupervised → labels clusters →     │
+│           supervised on labeled clusters       │
+│ · Evaluation: manual inspection, domain expert │
+│ · Business metrics: does it improve decisions? │
+└─────────────────────────────────────────────────┘
+
+================================================================================
+PART 2: CHOOSING THE ALGORITHM
+================================================================================
+
+DECISION TREE: What algorithm for classification?
+
+START: Classification problem
+    ↓
+Q1: How much data do you have?
+    │
+    FEW (<1000 examples) → Q2: Domain expertise available?
+    │                        YES → Interpretable model: Logistic Regression
+    │                        NO → Transfer learning (pre-trained model)
+    │
+    MODERATE (1-100k) → Q3: Speed constraint? (real-time?)
+    │                      YES → Fast: Logistic Regression, Decision Tree
+    │                      NO → Ensemble: Random Forest, XGBoost
+    │
+    BIG (>100k) → Q4: Interpretability required?
+                     YES → Gradient Boosting (more interpretable than NN)
+                     NO → Neural Network (better with big data)
+
+DECISION TREE: What algorithm for regression?
+
+START: Regression problem
+    ↓
+Q1: Type of relationship?
+    │
+    LINEAR → Linear Regression or Logistic Regression
+    │        Simple, interpretable, fast
+    │        But limited to linear patterns
+    │
+    NON-LINEAR → Q2: How complex?
+                     
+                     Moderate → Decision Tree, Random Forest
+                     │          Good balance: accuracy vs interpretability
+                     │
+                     Complex → XGBoost, LightGBM
+                     │         Better for structured data
+                     │         Gradient boosting often wins competitions
+                     │
+                     Very Complex → Neural Networks
+                                    Deep learning for images, text, sequences
+
+DECISION TREE: What algorithm for ranking/recommendation?
+
+START: Ranking/recommendation problem
+    ↓
+Q1: Type of feedback?
+    │
+    EXPLICIT (ratings, clicks) → Collaborative Filtering
+    │                             Simple, works with limited data
+    │
+    IMPLICIT (views, dwell time) → Q2: Scale?
+                                      
+                                      Small → Matrix Factorization
+                                      Large → Deep Learning (embeddings)
+    │
+    CONTENT-BASED → Content-based Filtering
+                    Use item features to find similar items
+    │
+    HYBRID → Combine multiple approaches
+             Often best performance
+
+DECISION TREE: What about timing constraints?
+
+START: Deployment environment
+    ↓
+Q1: Latency requirement?
+    │
+    <1ms (real-time) → Lightweight models
+    │                  Logistic Regression, Decision Tree, Linear
+    │                  Rule-based if possible
+    │
+    <100ms (acceptable) → Moderate models
+    │                     Random Forest, XGBoost, Small NN
+    │
+    <1s (batch) → Any model works
+    │             Complex NNs, Expensive ensembles
+    │
+    Offline (batch) → Most complex models OK
+                      Large transformers, expensive computations
+
+================================================================================
+PART 3: FEATURE ENGINEERING DECISIONS
+================================================================================
+
+DECISION TREE: What features to engineer?
+
+START: You have raw data
+    ↓
+Q1: Type of data?
+    │
+    STRUCTURED (Tables) → Q2: Numerical or Categorical?
+    │                        
+    │                        Numerical → Feature engineering:
+    │                        │          · Interactions (multiply)
+    │                        │          · Polynomials (x²)
+    │                        │          · Logarithmic transform
+    │                        │          · Binning/discretization
+    │                        │          · Normalization (standardize)
+    │                        │
+    │                        Categorical → Feature engineering:
+    │                                      · One-hot encoding
+    │                                      · Target encoding
+    │                                      · Ordinal encoding
+    │                                      · Embeddings (for high cardinality)
+    │
+    UNSTRUCTURED (Text/Images) → Deep learning feature extraction
+                                 Embeddings: word2vec, BERT, ResNet
+                                 (let neural network learn features)
+
+DECISION TREE: How many features?
+
+START: You have many potential features
+    ↓
+Q1: Does more always help?
+    
+    NO! More features can hurt (overfitting, latency, maintenance)
+    
+    Q2: Which features keep?
+        │
+        IMPORTANCE-BASED → Top 10 features account for 50% importance
+        │                  Remove bottom 300 that contribute <1%
+        │
+        CORRELATION-BASED → Remove highly correlated features
+        │                   (redundant information)
+        │
+        DOMAIN-KNOWLEDGE → Expert says "X matters for this problem"
+        │                  Keep domain-important features
+        │
+        REGULARIZATION → L1/L2 reduces feature importance automatically
+                        (model learns which features matter)
+
+DECISION TREE: How to handle missing values?
+
+START: Some data points have missing values
+    ↓
+Q1: How much is missing?
+    │
+    <1% → Most methods OK, can ignore or simple imputation
+    │
+    1-10% → Q2: Is missingness random?
+    │            
+    │            YES (Missing Completely At Random)
+    │            → Can impute: mean, median, forward fill
+    │            → Or drop rows
+    │            
+    │            NO (Missing At Random / Not At Random)
+    │            → Problem! Imputation can bias model
+    │            → Solutions:
+    │              · Create "missing" indicator feature
+    │              · Use algorithms that handle missing (XGBoost, KNN)
+    │              · Domain-aware imputation
+    │
+    >10% → Consider dropping feature entirely
+           Too much information loss
+
+DECISION TREE: Feature engineering timeline
+
+START: What's time dimension?
+    ↓
+Q1: Static features?
+    └→ Age, gender, credit score
+       Compute once, doesn't change
+    
+Q2: Time-series features?
+    └→ Stock price, website traffic
+       Need lag features, rolling averages
+       Feature value depends on when computed!
+    
+Q3: Real-time features?
+    └→ For inference, extract features right now
+       Must compute fast (<100ms)
+       From online store, not batch computation
+
+================================================================================
+PART 4: DATA COLLECTION AND LABELING
+================================================================================
+
+DECISION TREE: How to get training data?
+
+START: You need training data
+    ↓
+Q1: Do labels exist?
+    │
+    YES → Q2: Quality of labels?
+    │        
+    │        GOLD STANDARD (expert-labeled, verified)
+    │        → Use directly
+    │        
+    │        NOISY (crowdsourced, weak)
+    │        → Aggregate multiple labels (voting)
+    │        → Use probabilistic labels (confidence scores)
+    │        → Clean data (remove low-confidence)
+    │
+    NO → Q3: How critical is accuracy?
+         │
+         LOW (can tolerate mistakes)
+         → Weak labels: user clicks, explicit feedback
+         
+         MEDIUM → Active learning: label uncertain examples
+         │       Trade-off: speed vs accuracy
+         
+         HIGH (need ground truth)
+         → Manual labeling: hire experts, gold standard
+
+DECISION TREE: Dealing with class imbalance
+
+START: One class much rarer than other
+    ↓
+Q1: How imbalanced? (10:1? 100:1? 1000:1?)
+    │
+    1% rare class → Can use standard algorithms
+    │
+    0.1% rare class → Q2: What's the cost?
+                      │
+                      ASYMMETRIC COSTS
+                      (False negative much worse than false positive)
+                      → Use different loss function
+                      → Change decision threshold
+                      → Cost-sensitive learning
+                      │
+                      SYMMETRIC COSTS
+                      (Both errors equally bad)
+                      → Resample data: SMOTE, oversampling
+                      → Or use ensemble methods
+                      → Or use F1 score, not accuracy
+
+DECISION TREE: Annotation strategy
+
+START: Need to label data
+    ↓
+Q1: How much data?
+    │
+    <10k samples → Manual labeling
+    │             Hire experts, careful process, gold standard
+    │             Time cost: days/weeks
+    │
+    10k-100k → Q2: Expertise needed?
+    │           
+    │           Complex (medical, legal)
+    │           → Domain experts, careful process
+    │           
+    │           Simple (is this flower pretty?)
+    │           → Crowdsourcing: Amazon MTurk, Mechanical Turk
+    │           → Aggregate multiple votes
+    │
+    >100k → Q3: Can you use weak labels?
+            │
+            YES → Programmatic labels: user clicks, implicit feedback
+            │    Cheap, fast, but noisy
+            │    Solution: learn with noisy labels
+            │
+            NO → Q4: Can you use active learning?
+                 │
+                 YES → Label smartly: uncertain examples first
+                 │    Reduce labels needed by 50-90%
+                 │
+                 NO → Stratified sampling + crowdsourcing
+                      Expensive but necessary for high-quality baseline
+
+================================================================================
+PART 5: TRAINING AND EVALUATION
+================================================================================
+
+DECISION TREE: Choosing evaluation metrics
+
+START: Building a model
+    ↓
+Q1: Type of problem?
+    │
+    BALANCED CLASSIFICATION → Accuracy OK
+    │                         But also check: precision, recall, F1
+    │
+    IMBALANCED CLASSIFICATION → Q2: What's error cost?
+    │                            │
+    │                            False negatives worse
+    │                            → Optimize for Recall
+    │                            → Minimize false negatives
+    │                            │
+    │                            False positives worse
+    │                            → Optimize for Precision
+    │                            → Minimize false alarms
+    │                            │
+    │                            Both matter
+    │                            → F1 score
+    │
+    RANKING/RECOMMENDATION → MAP, NDCG (position-aware ranking)
+    │                       Does model rank good items first?
+    │
+    REGRESSION → MAE or RMSE
+    │           Or custom metric based on cost
+    │           RMSE penalizes outliers more
+    │
+    MULTI-CLASS → Macro F1 (average performance per class)
+                  Micro F1 (overall performance)
+                  Per-class metrics (class matters differently)
+
+DECISION TREE: Cross-validation strategy
+
+START: Splitting data
+    ↓
+Q1: Time-series data?
+    │
+    YES → Q2: Predict future?
+    │        
+    │        YES → Time-series split (don't use future to predict past!)
+    │        │     Training: months 1-6
+    │        │     Validation: month 7
+    │        │     Test: month 8
+    │        │     Prevents data leakage
+    │        │
+    │        NO → Stratified k-fold OK
+    │
+    NO → Q2: Imbalanced classes?
+         │
+         YES → Stratified k-fold (maintain class ratio in each fold)
+         │
+         NO → Random k-fold
+
+DECISION TREE: Dealing with overfitting
+
+START: Model performs great on train, bad on test
+    ↓
+Q1: What's wrong?
+    │
+    UNDERFITTING (both train and test bad)
+    → Model too simple
+    → Solutions:
+      · Use complex model
+      · More features
+      · Train longer
+    
+    OVERFITTING (train good, test bad)
+    → Model too complex, memorizing
+    → Solutions:
+      · Regularization: L1/L2 penalty
+      · Dropout: randomly turn off neurons
+      · Early stopping: stop training when validation starts degrading
+      · More data: dilutes memorization
+      · Simpler model: fewer parameters
+      · Feature selection: remove noise features
+
+================================================================================
+PART 6: DEPLOYMENT DECISIONS
+================================================================================
+
+DECISION TREE: Batch vs Real-time serving
+
+START: Deploying model
+    ↓
+Q1: Latency requirement?
+    │
+    <100ms → Real-time serving
+    │        Online feature store, cached predictions
+    │        Lower throughput but instant responses
+    │
+    <1 second → Real-time + caching
+    │          Precompute predictions for common cases
+    │
+    Hours/Days → Batch processing
+               Compute predictions in bulk
+               Store in database
+
+DECISION TREE: Feature consistency (Training vs Serving)
+
+START: Model trained, now serving
+    ↓
+Q1: Are features computed identically?
+    │
+    SAME CODE → NO SKEW ✓
+    │          Use feature store (single source of truth)
+    │
+    DIFFERENT CODE → SKEW ✓✗
+    │               Training: SQL query on historical data
+    │               Serving: cached Redis value
+    │               Result: different feature values → wrong predictions
+    │
+    SOLUTION:
+    · Feature store: single definition, same in training + serving
+    · Feature versioning: track changes
+    · Tests: verify features match between train and serve
+
+DECISION TREE: Model monitoring
+
+START: Model in production
+    ↓
+Q1: What to monitor?
+    │
+    PERFORMANCE METRICS
+    → Accuracy, precision, recall, etc.
+    → But you don't have true labels immediately!
+    → Delayed feedback: fraud confirmed after day, diagnosis after weeks
+    
+    DATA DRIFT
+    → Input distribution changed
+    → Example: more users from new geography
+    → Solution: retrain on new data
+    
+    CONCEPT DRIFT
+    → Relationship between X and Y changed
+    → Example: recession changes loan default patterns
+    → Solution: retrain on new examples
+    
+    SYSTEM HEALTH
+    → Latency increasing?
+    → Errors occurring?
+    → Backend service down?
+
+DECISION TREE: Retraining triggers
+
+START: When to retrain model?
+    ↓
+Q1: Schedule or Event-based?
+    │
+    SCHEDULE-BASED
+    → Retrain daily/weekly/monthly
+    → Predictable, easy to manage
+    → Might waste compute or miss changes
+    
+    EVENT-BASED
+    → Retrain when performance degrades
+    → Triggered by drift detection
+    → More reactive, responds to changes
+    → But need monitoring infrastructure
+    
+    OPTIMAL: Hybrid
+    → Minimum retraining schedule (safety net)
+    → Plus event-triggered retraining
+
+================================================================================
+PART 7: HANDLING SPECIAL CASES
+================================================================================
+
+DECISION TREE: Cold-start problem
+
+START: New user/item, no history
+    ↓
+Q1: How to make recommendations?
+    │
+    CONTENT-BASED
+    → Use item features, not user history
+    → Can recommend without user history
+    
+    POPULARITY-BASED
+    → Recommend what's popular overall
+    → Works for new users, new items
+    
+    HYBRID
+    → Content + popularity for new users
+    → Switch to collaborative filtering after user gets history
+    
+    EXPLORATION
+    → Intentionally show diverse items
+    → User explores, provides implicit feedback
+    → Gradually personalize as you learn preferences
+
+DECISION TREE: Fairness in ML systems
+
+START: Does model treat everyone fairly?
+    ↓
+Q1: Performance varies by group?
+    │
+    YES → Investigation:
+    │    · Is difference in data? (groups differ in input)
+    │    · Is difference in model? (model explicitly/implicitly biased)
+    │    · Is difference acceptable? (legitimate reason?)
+    │
+    SOLUTIONS:
+    · Fairness constraints: adjust thresholds by group
+    · Debiasing: remove correlated features (careful!)
+    · Fairness metric: measure inequality
+    · Transparency: explain to affected groups
+
+DECISION TREE: Privacy-preserving ML
+
+START: Data is sensitive (medical, financial)
+    ↓
+Q1: Privacy requirements?
+    │
+    GDPR/Privacy law
+    → Can't store raw data indefinitely
+    → User can request deletion
+    → Transparent data use
+    
+    SOLUTIONS:
+    · Differential privacy: add noise, can't reverse-engineer individuals
+    · Federated learning: train on-device, don't send data
+    · Homomorphic encryption: compute on encrypted data
+    · Data anonymization: remove identifying info
+    
+    TRADEOFF:
+    Privacy ↔ Accuracy
+    More privacy → Less accuracy usually
+
+================================================================================
+PART 8: QUICK REFERENCE DECISION MATRIX
+================================================================================
+
+CHOOSING LEARNING APPROACH:
+
+                    | Supervised | Unsupervised | Reinforcement
+────────────────────┼────────────┼──────────────┼─────────────
+Labeled data needed | YES        | NO           | NO
+Clear objective     | YES        | NO           | YES (reward)
+Latency sensitive   | YES*       | YES*         | NO (usually)
+Deployment simple   | YES        | NO           | NO
+Real-world example  | Fraud det. | Clustering   | Robotics
+
+*Can optimize for speed
+
+CHOOSING ALGORITHM:
+
+                    | Speed | Accuracy | Interpretable | Big Data OK
+────────────────────┼───────┼──────────┼───────────────┼────────────
+Logistic Regression | ★★★★★| ★★☆☆☆   | ★★★★★        | ★★★★★
+Decision Tree       | ★★★★☆| ★★★☆☆   | ★★★★★        | ★★★☆☆
+Random Forest       | ★★★☆☆| ★★★★☆   | ★★★☆☆        | ★★★★☆
+XGBoost            | ★★★☆☆| ★★★★★   | ★★★☆☆        | ★★★★★
+Neural Network      | ★★☆☆☆| ★★★★★   | ★☆☆☆☆        | ★★★★★
+SVM                 | ★★☆☆☆| ★★★★☆   | ★★☆☆☆        | ★★★☆☆
+
+CHOOSING DATA COLLECTION:
+
+Scale      | Available | Cost  | Quality | Time
+───────────┼──────────┼───────┼─────────┼──────
+Manual     | <10k     | High  | High    | Slow
+Weak       | Unlimited| Low   | Low     | Fast
+Active     | <100k    | Med   | Med     | Med
+Crowdsrc   | 10k-100k | Low   | Medium  | Fast
+
+================================================================================
