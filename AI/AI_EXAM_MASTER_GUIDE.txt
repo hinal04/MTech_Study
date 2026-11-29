@@ -1,0 +1,1116 @@
+================================================================================
+AI SYSTEMS: MASTER EXAM GUIDE
+Scenario-Based Questions + Concepts + Decision Making + Simple Explanations
+================================================================================
+
+HOW TO USE THIS GUIDE:
+1. Read scenario
+2. Use decision framework to structure your answer
+3. Use concepts table to understand key ideas simply
+4. Use templates to justify your decisions
+5. Practice connecting concepts across topics
+
+================================================================================
+PART 1: WHAT IS AN AI SYSTEM? (MADE SIMPLE)
+================================================================================
+
+SIMPLE DEFINITION:
+AI System = Software that learns from data to make smart decisions
+
+Three key parts:
+1. DATA: Information the system learns from
+2. MODEL: Brain of the system (learns patterns)
+3. FEEDBACK: System gets better over time
+
+REAL EXAMPLE: Netflix Recommendation
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DATA: What movies you watched, how long, ratings
+↓
+MODEL: Learns "If person watched Sci-Fi, they like Sci-Fi"
+↓
+FEEDBACK: You click recommended movie → "My prediction was right!"
+Result: Next time, recommends MORE Sci-Fi
+
+WHY DIFFERENT FROM REGULAR SOFTWARE?
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Regular Software: Programmer writes rules
+  Example: IF transaction > $10,000 THEN flag for review
+
+AI System: System learns rules from data
+  Example: System learns from past fraud → Finds patterns humans missed
+
+When to use AI?
+✓ Problem too complex for hard-coded rules
+✓ Rules change over time (fraudsters adapt)
+✓ Need to personalize (different for each user)
+✓ Have data showing right answers
+
+When NOT to use AI?
+✗ Simple problem (use if-then rules)
+✗ No data showing right answers
+✗ Need 100% explainable (can't use black-box AI)
+✗ Too risky (self-driving car needs both)
+
+================================================================================
+PART 2: THE BUSINESS PROBLEM → AI SOLUTION JOURNEY
+================================================================================
+
+STEP 1: UNDERSTAND THE BUSINESS PROBLEM
+────────────────────────────────────────
+
+QUESTIONS TO ASK:
+• What's the business goal? (increase sales, reduce fraud, etc.)
+• What's the problem today? (manual process slow, errors common)
+• What would solve it? (automation? better decisions? faster?)
+• What's the cost if we don't solve it? ($X per day lost)
+
+EXAMPLE: Netflix Problem
+"Users spend 2 hours browsing before picking movie → Frustration → Leave"
+Cost: 10% of users frustrated → might cancel subscription
+Solution needed: Recommend good movie in <30 seconds
+
+STEP 2: SHOULD WE USE AI? (Decision Tree)
+──────────────────────────────────────────
+
+Question 1: Is problem rule-based?
+├─ YES → Use if-then rules (not AI)
+│        Example: "IF age < 18 THEN can't get loan"
+│
+└─ NO → Can rules solve it?
+       ├─ YES → Use rules
+       │        Example: "IF movie_genre = Sci-Fi → show Sci-Fi movies"
+       │
+       └─ NO → Might need AI
+              Question 2: Do we have examples of right answers?
+              ├─ YES → Use SUPERVISED LEARNING ✓
+              │        Example: Past fraud cases show us fraud patterns
+              │
+              └─ NO → Question 3: Do we have feedback signals?
+                     ├─ YES → Use UNSUPERVISED or WEAK LABELS ✓
+                     │        Example: User clicks = likes it (weak signal)
+                     │
+                     └─ NO → Can't use AI
+
+STEP 3: DESIGN THE SYSTEM (Simple Version)
+───────────────────────────────────────────
+
+4 Main Components:
+
+1. DATA COLLECTION
+   What: Gather information the system learns from
+   How: Database, user interactions, sensors, APIs
+   Example: Netflix collects "which movie user watched"
+
+2. FEATURE ENGINEERING
+   What: Transform raw data into useful signals
+   Simple explanation: Extract meaningful patterns
+   
+   Example: Netflix
+   Raw data: User watched 1000 movies (too much info!)
+   Feature: "User likes Sci-Fi" (much simpler!)
+   How to create:
+   - Look at movies watched → Count Sci-Fi = 300/1000 = 30%
+   - Feature: sci_fi_preference = 0.3
+   
+   Another example: Fraud Detection
+   Raw data: Transaction amount $500 (is this fraud?)
+   Features: 
+   - Is amount > user's average? (YES)
+   - Is at unusual time? (YES)
+   - Is at unusual location? (YES)
+   - Combined: HIGH RISK
+
+3. MODEL (The Brain)
+   What: Learns patterns from features
+   Simple explanation: Pattern recognizer
+   
+   How it works:
+   - Sees many examples: "When features = X, result = Y"
+   - Finds patterns: "When all 3 flags = YES → 90% fraud"
+   - Remembers patterns
+   - Next time: Sees same flags → "This is fraud!"
+   
+   Think of it like doctor learning:
+   - See 1000 patients: "When fever + cough + fatigue → usually flu"
+   - Learn this pattern
+   - Next patient: Same symptoms → "Probably flu"
+
+4. FEEDBACK & IMPROVEMENT
+   What: System learns from actual outcomes
+   Simple explanation: "Did I predict right?"
+   
+   Example: Netflix
+   - Recommended Sci-Fi movie
+   - User clicked it → "Yes, good prediction!"
+   - Next time: Increase Sci-Fi recommendations
+   
+   Example: Fraud
+   - Flagged transaction as fraud
+   - Customer confirmed "Yes, fraud!" → "Good prediction!"
+   - Learn this pattern better
+
+================================================================================
+PART 3: KEY CONCEPTS EXPLAINED SIMPLY
+================================================================================
+
+CONCEPT 1: SUPERVISED vs UNSUPERVISED LEARNING
+══════════════════════════════════════════════
+
+SUPERVISED LEARNING (You have teacher / right answers)
+─────────────────────────────────────────────────────
+Simple: Learning with an answer key
+Analogy: Student learning with teacher who corrects them
+
+Data looks like:
+"This email is SPAM" ← You tell system right answer
+"This email is NOT SPAM" ← System learns from examples
+
+When to use:
+✓ You know right answers (labels exist)
+✓ Clear success metric (fraud/not-fraud)
+✓ Have data showing examples
+
+Examples:
+- Fraud detection (know which transactions were fraud)
+- Disease diagnosis (know which patients had disease)
+- Email classification (know spam vs not-spam)
+
+How it works:
+1. Show system 10,000 emails labeled "spam" or "not-spam"
+2. System finds patterns: "Spam has word 'FREE' 80% of time"
+3. Next email has word 'FREE' → Predicts "probably spam"
+
+UNSUPERVISED LEARNING (No teacher / no right answers)
+─────────────────────────────────────────────────────
+Simple: Learning by finding patterns
+Analogy: Child sorting toys by color without instruction
+
+Data looks like:
+Email 1: [text]  → No label
+Email 2: [text]  → No label
+Email 3: [text]  → No label
+
+When to use:
+✓ No right answers to learn from
+✓ Want to discover patterns
+✓ Exploratory analysis
+
+Examples:
+- Customer segmentation (group similar customers)
+- Anomaly detection (find unusual transactions)
+- Document clustering (group similar articles)
+
+How it works:
+1. Show system 1,000 customers (no labels)
+2. System finds patterns: "These 100 customers similar to each other"
+3. Groups them: "Cluster A: frequent buyers", "Cluster B: price-sensitive"
+
+KEY DIFFERENCE:
+━━━━━━━━━━━━━
+Supervised: "Learn from examples I show you"
+Unsupervised: "Find patterns in this data yourself"
+
+Supervised → More accurate (has right answers)
+Unsupervised → More exploratory (discovers unknowns)
+
+CONCEPT 2: FEATURES (The Core)
+══════════════════════════════
+
+SIMPLE: Features = Information the model uses to make decisions
+Analogy: When doctor diagnoses, they check: temperature, heart rate, symptoms
+
+FEATURES vs RAW DATA:
+─────────────────────
+Raw data (too much, too messy):
+"User viewed movie at 8:34pm on Tuesday, watched for 47 minutes, 
+ rated 4.5 stars, used mobile device, in Mumbai location, ..."
+
+Features (simplified, meaningful):
+"user_prefers_night_watching = 1"
+"watched_long_time = 1" 
+"high_rating = 1"
+"prefers_mobile = 1"
+"location = India"
+
+Why features matter?
+- Raw data too complex for model
+- Features extract meaningful patterns
+- Good features → Good predictions
+
+REAL EXAMPLE: Fraud Detection
+──────────────────────────────
+Raw data: Transaction for $500 at 3am at Mumbai gas station
+
+Features (what matters):
+1. Amount unusual? (Normally $100, now $500) → YES
+2. Time unusual? (Never shops at 3am) → YES
+3. Location unusual? (Never in Mumbai before) → YES
+4. Combined signal: HIGH FRAUD RISK
+
+Model learns: "When all 3 = YES → 95% fraud"
+
+TYPES OF FEATURES:
+──────────────────
+1. Direct features: Use data as-is
+   Example: Age, income (already meaningful)
+
+2. Computed features: Calculate from raw data
+   Example: "total_spending = sum of all purchases"
+   Example: "days_since_last_purchase = TODAY - last_purchase_date"
+
+3. Interaction features: Combine multiple
+   Example: "high_spending AND low_frequency = suspicious"
+
+4. Temporal features: Time-based
+   Example: "is_weekend", "hour_of_day", "days_since_launch"
+
+CONCEPT 3: TRAINING, VALIDATION, TEST (The Three Dataset Split)
+════════════════════════════════════════════════════════════════
+
+SIMPLE: Divide data into 3 parts to prevent cheating
+Analogy: Student studies with textbook, then takes practice test, then real exam
+
+Your data: 10,000 examples
+
+Split it:
+─────────
+Training (60%): 6,000 examples
+└─ What: Model learns patterns from this data
+└─ How: Show model features + right answers
+└─ Purpose: Model memorizes these 6,000 examples
+
+Validation (20%): 2,000 examples  
+└─ What: Check if model works on NEW data it hasn't seen
+└─ How: Show features, model predicts, check if correct
+└─ Purpose: Tune model (adjust settings)
+
+Test (20%): 2,000 examples
+└─ What: Final check - does model really work?
+└─ How: Show features, model predicts, check if correct
+└─ Purpose: Report performance to business
+
+WHY 3 SPLITS (not just train/test)?
+───────────────────────────────────
+If you only have train/test:
+- Train on 7,000 → Test on 3,000
+- Model memorizes training data
+- Performs great on test (also memorized)
+- Performs poorly on REAL new data
+- Bad!
+
+With validation:
+- Train → Validation shows "you're memorizing"
+- Adjust model to fix memorization
+- Then Test → Shows real performance
+- Better!
+
+CONCEPT 4: OVERFITTING vs UNDERFITTING (Too Much vs Too Little Learning)
+═════════════════════════════════════════════════════════════════════════
+
+UNDERFITTING (Model too simple, didn't learn enough)
+───────────────────────────────────────────────────
+Analogy: Student studied too little, failed both practice and real exam
+
+Symptoms:
+- Training performance: BAD
+- Test performance: BAD
+- Both bad means model didn't learn
+
+Solution: Make model smarter
+- Use more complex model
+- Get more features
+- Collect more data
+- Train longer
+
+Example: Fraud detection
+- Simple rule: "IF amount > $1000 → flag fraud"
+- But fraud also happens at $500 to vulnerable accounts
+- Too simple, misses patterns
+- Underfitting
+
+OVERFITTING (Model too complex, memorized training data)
+─────────────────────────────────────────────────────────
+Analogy: Student memorized exact test questions, fails new exam
+
+Symptoms:
+- Training performance: GREAT
+- Test performance: BAD
+- Good on training but bad on new = memorized
+
+Solution: Make model simpler
+- Use simpler model
+- Remove unnecessary features
+- Get more diverse data
+- Early stopping (stop training)
+- Regularization (penalize complexity)
+
+Example: Fraud detection
+- Complex model memorizes: "Transactions at 3am from Mumbai = fraud"
+- But that's specific to training data
+- Real fraud at different times
+- Overfitting
+
+FINDING THE BALANCE:
+────────────────────
+           Perfect Model
+              ↑
+Performance ↑ │
+            │ ╱╲
+            │╱  ╲
+            ✓    ╲
+            │     ╲
+            │  Test performance
+            │      ╲
+            │       ╲
+    ────────┴────────────────→
+       Underfitting    Overfitting
+       (too simple)    (too complex)
+
+Goal: Find sweet spot where both train and test work well
+
+CONCEPT 5: FEATURE STORE (Managing Features at Scale)
+══════════════════════════════════════════════════════
+
+SIMPLE: Shared library of features (like a cookbook)
+Analogy: Restaurant kitchen where chef defines recipes once, 
+         chefs use same recipe every time
+
+THE PROBLEM (Without feature store):
+────────────────────────────────────
+Team A's fraud detector:
+- Feature: "is_amount_unusual"
+- Definition: amount > average * 2
+
+Team B's customer service chatbot:
+- Feature: "is_amount_unusual"  
+- Definition: amount > average * 1.5  ← Different!
+
+Result: Same feature, different values → Models disagree → Chaos!
+
+THE SOLUTION (With feature store):
+───────────────────────────────────
+Central Feature Store:
+
+Feature: "is_amount_unusual"
+Definition: amount > (user_average * 2)
+Version: 1
+Owner: Data Team
+Maintained by: Central team
+
+Everyone uses SAME feature:
+- Fraud detector uses it
+- Chatbot uses it
+- Risk system uses it
+Result: Consistency, no confusion
+
+WHAT DOES FEATURE STORE MANAGE?
+────────────────────────────────
+1. Feature definitions (the recipe)
+   "How to calculate user_total_spending = sum of all purchases"
+
+2. Feature values (the dish)
+   "user_123's total_spending = $5,000"
+
+3. Versioning (recipe updates)
+   "v1: Include all purchases
+    v2: Include only last 90 days (better)"
+
+4. Metadata (documentation)
+   "Who maintains it? When updated? Who uses it?"
+
+TYPES OF FEATURE STORES:
+────────────────────────
+1. OFFLINE (For training)
+   - Has historical data: "what was feature value on Jan 1?"
+   - Used for: Building training datasets
+   - Speed: Slow OK (compute once per day)
+   - Example: "user watched 100 movies in 2023"
+
+2. ONLINE (For serving)
+   - Has current data: "what is feature value RIGHT NOW?"
+   - Used for: Making predictions in production
+   - Speed: FAST needed (<100ms)
+   - Example: "user clicked 5 movies today"
+
+CONCEPT 6: MODEL MONITORING (How to Know If Model is Broken)
+═════════════════════════════════════════════════════════════
+
+SIMPLE: Check if model still works in production
+Analogy: Doctor checks patient health regularly, not just once
+
+WHY MONITOR?
+────────────
+Model trained on old data, world changes:
+- 2023: Fraud patterns X, Y, Z
+- 2024: Fraudsters adapted, new patterns A, B, C
+- Old model: "Still looking for X, Y, Z"
+- Result: Model fails, misses new fraud
+
+WHAT TO MONITOR?
+─────────────────
+1. ACCURACY METRICS (Is model predicting right?)
+   - Accuracy: % of correct predictions
+   - Precision: Of fraud predictions, how many right?
+   - Recall: Of actual fraud, how many caught?
+   
+   Check: "Did accuracy drop 5%? → Retrain"
+
+2. DATA DRIFT (Is data different from training?)
+   - Training: 90% users from USA, 10% from India
+   - Now: 50% from USA, 50% from India
+   - Distribution changed!
+   - Action: Retrain on new distribution
+
+3. PREDICTION PATTERNS (Did model's behavior change?)
+   - Used to: Approve 80% of loans
+   - Now: Approving 60% of loans
+   - Why? Data changed or model degrading?
+   - Investigate!
+
+HOW TO FIX BROKEN MODEL:
+────────────────────────
+1. Detect problem: Accuracy dropped
+2. Investigate: Why? (new data? bugs? world changed?)
+3. Collect new data
+4. Retrain model on new data
+5. Test on old test set + new data
+6. Deploy if performance good
+
+CONCEPT 7: LABELING (Getting Right Answers to Learn From)
+══════════════════════════════════════════════════════════
+
+SIMPLE: Telling the system the right answer so it can learn
+Analogy: Correcting student's homework so they learn
+
+THE CHALLENGE:
+──────────────
+You need labels for supervised learning:
+"Is this transaction fraud? YES/NO"
+
+But getting labels is HARD and EXPENSIVE:
+- Fraud: Bank must investigate (took 1 month)
+- Disease: Doctors must diagnose (need specialist)
+- Quality: Experts must review (costly)
+
+LABELING STRATEGIES:
+────────────────────
+1. MANUAL LABELING (Hire experts)
+   Cost: HIGH ($50-$100 per label)
+   Time: SLOW (weeks)
+   Quality: EXCELLENT (expert verified)
+   Scale: LIMITED (can't label millions)
+   
+   When use: Critical decisions (medical, legal)
+   
+   Example: Netflix shows experts "Is this movie description good?"
+
+2. WEAK LABELS (Automatic signals)
+   Cost: FREE
+   Time: INSTANT (automatic)
+   Quality: NOISY (sometimes wrong)
+   Scale: UNLIMITED (can do millions)
+   
+   How: Use user behavior as signal
+   "User rated movie 5 stars" → Movie is good (weak label)
+   "User clicked ad" → Maybe interested (but maybe misclick)
+   
+   Problem: Weak labels are unreliable
+   Solution: Use many weak labels, aggregate (voting)
+
+3. ACTIVE LEARNING (Smart sampling)
+   Cost: MEDIUM (fewer labels needed)
+   Time: MEDIUM
+   Quality: GOOD
+   Scale: LARGE
+   
+   Idea: Label only uncertain examples
+   - Train model on 100 examples
+   - On next 1000 examples, model is uncertain about 100
+   - Label only those 100 uncertain
+   - Retrain
+   - Repeat
+   
+   Result: Need 90% fewer labels than random sampling
+
+4. CROWDSOURCING (Many cheap workers)
+   Cost: LOW ($0.10 per label)
+   Time: FAST (parallel)
+   Quality: MEDIUM (quality varies)
+   Scale: UNLIMITED
+   
+   Process:
+   - Break task into small pieces
+   - 1000 workers label in parallel
+   - Aggregate answers (majority vote)
+   
+   Example: "Is this content appropriate? Yes/No"
+
+HOW TO ENSURE LABEL QUALITY:
+─────────────────────────────
+1. Gold standard: Few labels done by experts
+   Use to verify worker quality
+   "If worker disagrees with expert on 5 labels → Maybe not reliable"
+
+2. Inter-rater agreement: Multiple people label same example
+   "If 3 people agree it's fraud → Probably right"
+   "If they disagree → Need more thought"
+
+3. Quality checks: Spot check
+   "Randomly check 1% of labels for correctness"
+
+================================================================================
+PART 4: 8 REAL SCENARIOS (Practice Problems)
+================================================================================
+
+SCENARIO 1: RECOMMENDATION SYSTEM (Netflix / Flipkart)
+═══════════════════════════════════════════════════════
+
+BUSINESS PROBLEM:
+─────────────────
+"Users browse 2 hours before picking something → Frustration"
+Goal: Recommend 5 movies in <30 seconds
+
+YOUR TASK: Design this system
+
+QUESTIONS & HOW TO ANSWER:
+──────────────────────────
+
+Q1: What type of AI? (Supervised/Unsupervised/Reinforcement)
+────────────────────────────────────────────────────────────
+Answer structure:
+- State: SUPERVISED LEARNING
+- Why: We have examples of right answers
+- Evidence: "User watched movie + rated 5 stars" = good recommendation
+- Tradeoff: Need labels, but have them from user ratings
+
+Q2: What features? (What information does model use?)
+──────────────────────────────────────────────────────
+Answer:
+Features for user:
+- Watch history (10 recent movies)
+- Genres they watch (Sci-Fi 30%, Drama 50%)
+- Average rating they give (4.2/5)
+- Time preference (watches at night)
+- Device (mobile or TV)
+
+Features for movie:
+- Genre (Sci-Fi, Drama, etc.)
+- Quality (IMDb rating 7.8/10)
+- Recency (new or classic)
+- Popularity (trending now?)
+
+Feature interaction:
+- "If user likes Sci-Fi AND movie is Sci-Fi → High score"
+
+Q3: What model? (How does it learn?)
+─────────────────────────────────────
+Answer:
+- Use: Collaborative Filtering (Netflix's approach)
+- How it works: "If user A and user B like same movies → Similar taste
+                 → Recommend to A what B liked"
+- Simple and fast
+- Latency: <100ms OK
+- Alternative: Deep Neural Networks (better accuracy, but complex)
+
+Q4: How to serve?
+──────────────────
+Answer:
+- Real-time requirement: <30 seconds
+- Pre-compute: Calculate recommendations for top users daily
+- Cache: Store in Redis (fast lookup)
+- Fallback: If compute slow → show popular movies
+
+Q5: How to monitor?
+────────────────────
+Answer:
+- Metric 1: Click-through rate (did user click recommendation?)
+- Metric 2: User satisfaction (would rate again?)
+- Metric 3: Diversity (recommending different types?)
+- Action: If CTR drops 10% → Investigation + retrain
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 2: FRAUD DETECTION (Bank)
+════════════════════════════════════
+
+BUSINESS PROBLEM:
+─────────────────
+"0.1% transactions are fraud but current rules miss 20%"
+Goal: Catch fraud in <50ms, approve legitimate fast
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: SUPERVISED (know which are fraud from chargebacks)
+Features: Amount, location, time, merchant, user history
+Model: Gradient Boosting (accurate + fast)
+Data: 10 million transactions (plenty)
+Labels: Chargeback confirms fraud (3-day delay OK)
+Challenge: Class imbalance (0.1% fraud, 99.9% legitimate)
+  → Solution: Use F1 score, not accuracy. Adjust class weights.
+Serving: Real-time, low latency (<50ms)
+Monitoring: False positive rate (legitimate users frustrated)
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 3: DEMAND FORECASTING (Supply Chain)
+═══════════════════════════════════════════════
+
+BUSINESS PROBLEM:
+──────────────────
+"Forecast demand for 10M products to optimize inventory"
+Goal: 90% forecast accuracy
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: SUPERVISED (actual sales are ground truth)
+Problem framing: Regression (predict continuous number, not class)
+Features: 
+  - Previous sales (last 7, 30, 90 days)
+  - Seasonality (day of week, holidays)
+  - Price changes
+  - Promotions
+  - Weather (affects retail)
+Model: XGBoost (handles time-series well)
+Challenge: Time-series → Can't shuffle data
+  → Solution: Time-based split (train on past, test on future)
+Serving: Batch daily (not real-time)
+Retraining: Weekly (trends change)
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 4: MEDICAL DIAGNOSIS (Hospital)
+═══════════════════════════════════════════
+
+BUSINESS PROBLEM:
+─────────────────
+"Doctor misses 10% of cancers. AI to assist, not replace."
+Goal: Help radiologists catch 5% more cancers
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: SUPERVISED (radiologist labels show if cancer)
+Data challenge: Only 1000 labeled images (too few!)
+  → Solution: Transfer learning (pre-trained model from ImageNet)
+Model: CNN (Convolutional Neural Network for images)
+Fairness: Check performance across demographics (gender, age, race)
+Quality: Multiple expert radiologists verify labels
+Serving: Human-in-loop (AI suggests, doctor confirms)
+Ethical: Need explainability (show tumor location) + physician trust
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 5: CHATBOT (Customer Service)
+═════════════════════════════════════════
+
+BUSINESS PROBLEM:
+─────────────────
+"70% of support tickets are repetitive (account issues, order status)"
+Goal: Automate 70%, reduce response time from 2 hours to <1 minute
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: SUPERVISED (NLP classification)
+Pipeline:
+  1. Intent classification: "What is customer asking?"
+     Features: Text keywords, semantic meaning
+     Labels: 10,000 historical tickets manually categorized
+  
+  2. Entity extraction: "What details matter?"
+     Example: Extract booking_id, error_code from message
+  
+  3. Response generation: Templates or generative model
+     Simpler: Use templates ("Your order status: [status]")
+     Complex: LLM generates personalized responses
+Serving: Real-time
+Escalation: If confidence <60% → Handoff to human
+Feedback loop: Human responses → Training data for next version
+Challenge: New intents emerge → Continuous learning needed
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 6: LOAN APPROVAL (Bank)
+══════════════════════════════════
+
+BUSINESS PROBLEM:
+──────────────────
+"Manual approval takes 5 days, need <5 minutes"
+Goal: Automate decisions, maintain fairness
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: SUPERVISED (approved/rejected + payment history = truth)
+Features:
+  - Creditworthiness: Credit score, payment history
+  - Income: Stability, amount, employment type
+  - Age, education, employment duration
+  - Fairness check: NO gender, religion, caste
+Fairness: Monitor approval rates by demographic
+  - If approval rate differs → Investigate
+  - Might need to adjust decision threshold
+Model: Logistic Regression (interpretable > complex)
+  - Why: Regulator needs explanation
+  - Tradeoff: 92% accuracy vs 95% for NN
+  - 92% acceptable, interpretability more important
+Deployment: Tiered approval
+  - Score >80% → Approve immediately
+  - Score <40% → Reject
+  - Score 40-80% → Human review (fast)
+Monitoring: Default rate (are predictions right?)
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 7: CONTENT MODERATION (Social Media)
+═══════════════════════════════════════════════
+
+BUSINESS PROBLEM:
+──────────────────
+"300M images/day, need to flag hate speech, violence"
+Goal: 95% recall (catch violations), <30% false positives
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: Multi-task learning (text + image + context)
+Challenge: Multiple modalities (text, images, context)
+  - Single classifier for text
+  - Single classifier for images  
+  - Single classifier for context
+  - Combine predictions (ensemble)
+Data: 10M labeled images (expensive to label, sensitive content)
+Labeling: 
+  - Critical content: Expert review
+  - Ambiguous: Multiple annotators + voting
+  - Worker wellbeing: Sensitive content affects mental health
+Serving: Tiered
+  - Fast classifier on all images
+  - Slower deep classifier on flagged
+  - Human review on ambiguous
+Fairness: Check if certain communities over-flagged
+  - Performance varies by content type?
+  - Performance varies by region?
+Human-in-loop: 
+  - Final removal decision by humans
+  - Appeal process (users can challenge)
+
+═══════════════════════════════════════════════════════════════════════════
+
+SCENARIO 8: AUTONOMOUS VEHICLE PERCEPTION (Self-Driving)
+══════════════════════════════════════════════════════════
+
+BUSINESS PROBLEM:
+──────────────────
+"Detect pedestrians, vehicles, cyclists from camera/lidar"
+Goal: >99.9% accuracy (safety critical!)
+
+YOUR TASK: Design system
+
+QUICK ANSWERS:
+───────────────
+AI Type: SUPERVISED object detection
+Challenge: Safety-critical (errors = accidents)
+Data: Millions of labeled images + 3D point clouds (expensive)
+Model: State-of-art object detectors (YOLO, Faster R-CNN)
+Multi-sensor fusion:
+  - Camera: Good in daylight
+  - Lidar: Good in dark/rain
+  - Radar: Works in all weather
+  - Fuse predictions: If 2/3 sensors agree → confident
+Edge cases: Tough scenarios (rain, night, occlusion)
+  - Collect data in all conditions
+  - Test extensively before deployment
+Deployment: Can't update in field
+  - Thoroughly validate before launch
+  - Any bugs = potential accident
+Monitoring: Track near-misses, accidents
+Versioning: Never auto-update (safety requires validation)
+
+================================================================================
+PART 5: QUICK DECISION FRAMEWORK
+================================================================================
+
+WHEN ASKED "WHAT AI APPROACH?":
+════════════════════════════════
+
+START: Problem is...
+│
+├─ Classification? (yes/no, A/B/C)
+│  └─ Have labels? YES → SUPERVISED LEARNING ✓
+│                  NO  → UNSUPERVISED (clustering, then verify)
+│
+├─ Regression? (predict continuous: price, quantity)
+│  └─ Have labels? YES → SUPERVISED LEARNING ✓
+│                  NO  → Unsupervised (find patterns)
+│
+├─ Ranking? (order items by preference)
+│  └─ Have feedback? YES → SUPERVISED + reinforcement ✓
+│                     NO  → Collaborative filtering
+│
+└─ Optimization? (sequential decisions)
+   └─ Reward clear? YES → REINFORCEMENT LEARNING ✓
+                     NO  → Supervised + planning
+
+════════════════════════════════════════════════════════════════════════════
+
+WHEN ASKED "WHAT MODEL/ALGORITHM?":
+════════════════════════════════════
+
+Speed critical? YES → Logistic Regression, Decision Tree
+                 NO  → Can use complex (XGBoost, Neural Network)
+
+Interpretability needed? YES → Logistic, Decision Tree
+                         NO  → Neural Network OK
+
+Data amount:
+  Small (<1k) → Simple model + transfer learning
+  Medium (1k-100k) → XGBoost, Random Forest
+  Large (>100k) → Neural networks
+
+Speed to deploy:
+  Fast (this week) → Use pre-built models
+  Moderate (next month) → Custom model
+  Slow (OK to spend time) → Research SOTA
+
+════════════════════════════════════════════════════════════════════════════
+
+WHEN ASKED "WHAT FEATURES?":
+════════════════════════════
+
+Ask: What information predicts the outcome?
+
+Look at data:
+- Numerical: Age, income, amount → Use directly or transform
+- Categorical: Gender, country → Encode (one-hot)
+- Temporal: Time, date → Extract day, month, hour
+- Interaction: Combine features
+
+Domain knowledge:
+- Ask experts: "What matters for this?"
+- Domain knowledge often > statistical search
+
+Feature importance:
+- Top 10 features usually explain 50% of variance
+- Remove bottom 300 that contribute <1%
+
+════════════════════════════════════════════════════════════════════════════
+
+WHEN ASKED "HOW TO SERVE?":
+════════════════════════════
+
+Latency requirement:
+  <1 millisecond → Cache, pre-compute
+  <100 milliseconds → Online feature store, GPU
+  <1 second → Real-time batch, can compute
+  Minutes/hours → Batch offline
+
+Throughput:
+  Millions/second → Need distributed system
+  Thousands/second → Single server OK
+
+Data freshness:
+  Real-time → Update immediately
+  Daily OK → Batch daily
+  Weekly OK → Schedule updates
+
+Fallback:
+  If system down → What do? (default prediction? manual?)
+
+════════════════════════════════════════════════════════════════════════════
+
+WHEN ASKED "HOW TO MONITOR?":
+═════════════════════════════
+
+Metrics to track:
+1. Accuracy metrics (is model predicting right?)
+2. Data drift (is input data different?)
+3. Concept drift (did world/rules change?)
+4. System health (latency, errors, uptime)
+
+Thresholds:
+- If accuracy drops 5% → Investigate
+- If drops 10% → Retrain
+- If drops 20% → Emergency rollback
+
+Triggers:
+- Automatic checks daily
+- Alert if any metric bad
+- Human investigates
+
+================================================================================
+PART 6: JUSTIFICATION TEMPLATE (How to Explain Decisions)
+════════════════════════════════════════════════════════════
+
+TEMPLATE: Explaining Any AI Decision
+═════════════════════════════════════
+
+"We chose [DECISION] because:
+
+1. BUSINESS REQUIREMENT:
+   [What does business need?]
+   
+2. DATA AVAILABLE:
+   [Do we have the data to learn?]
+   
+3. TRADEOFF ANALYSIS:
+   [What do we gain? What do we lose?]
+   
+4. WHY NOT ALTERNATIVES:
+   [Why not option A, B, C?]"
+
+EXAMPLE 1: Why Supervised Learning?
+─────────────────────────────────────
+"We chose SUPERVISED LEARNING because:
+
+1. Business requirement: Need precise fraud detection
+   - Cost of error high (financial loss)
+   - Need high confidence predictions
+   
+2. Data available: YES
+   - 10M historical transactions
+   - Fraud confirmed by chargeback (ground truth)
+   - Enough to train on
+   
+3. Tradeoff analysis:
+   - Accurate: 97% fraud detection (good)
+   - Cost: Need labels (expensive but have them)
+   
+4. Why not unsupervised:
+   - Anomaly detection could work (find unusual)
+   - But less accurate than supervised
+   - And need validation anyway (verify results)"
+
+EXAMPLE 2: Why This Model?
+───────────────────────────
+"We chose LOGISTIC REGRESSION over Neural Networks because:
+
+1. Business requirement: Need fast decision <50ms
+   - Latency critical (transaction must be approved/rejected fast)
+   
+2. Speed comparison:
+   - Logistic: <1ms (can process 100k/sec)
+   - Neural: 10ms (too slow for scale)
+   
+3. Accuracy comparison:
+   - Logistic: 97% accuracy
+   - Neural: 97.5% accuracy
+   - Improvement: Only 0.5% (not worth complexity)
+   
+4. Interpretability:
+   - Logistic: Can explain 'why flagged'
+   - Neural: Black box (hard to debug)
+   - Easier operations"
+
+EXAMPLE 3: Why These Features?
+────────────────────────────────
+"We chose these features because:
+
+1. Domain relevance (Experts say important):
+   - Credit score: Proven default predictor
+   - Income: Ability to repay
+   - Employment: Stability
+   - Age: Risk indicator
+   
+2. Information content (Statistical validation):
+   - Each adds prediction power
+   - Together explain 70% variance
+   - Uncorrelated (not redundant)
+   
+3. Availability (Practical):
+   - All available from existing systems
+   - No special data collection needed
+   
+4. What we excluded and why:
+   - Gender: Creates discrimination
+   - Religion: Would violate law
+   - Zip code: Proxy for socioeconomic (would discriminate)"
+
+================================================================================
+PART 7: EXAM TIPS & REMINDERS
+════════════════════════════════
+
+HOW EXAM QUESTIONS WORK:
+════════════════════════
+Your prof said: "Scenario-based, decision-making, design, justification"
+
+This means:
+✓ Question: "Design a system to do X"
+✓ You must: State what you'd build, not just describe concepts
+✓ Show: Why this approach (not just what)
+✓ Connect: How different parts interact
+✓ Justify: Explain tradeoffs and reasoning
+
+NOT just: "Supervised learning is when you have labels"
+YES: "We use supervised because we have fraud labels from chargebacks"
+
+════════════════════════════════════════════════════════════════════════════
+
+STRUCTURE YOUR ANSWER:
+═══════════════════════
+
+For ANY scenario question, answer this way:
+
+1. UNDERSTAND THE BUSINESS
+   "The problem is [BUSINESS GOAL]"
+   "Users are frustrated because [PAIN POINT]"
+   "Solution needed: [WHAT WOULD HELP]"
+
+2. CHOOSE THE AI APPROACH
+   "We need [SUPERVISED/UNSUPERVISED/etc]"
+   "Because [DATA/BUSINESS/CONSTRAINT REASON]"
+
+3. DESIGN THE SYSTEM
+   "Data comes from [SOURCE]"
+   "Features we extract: [FEATURES]"
+   "Model we use: [MODEL NAME + WHY]"
+   "How we serve: [REAL-TIME/BATCH + ARCHITECTURE]"
+
+4. ADDRESS CHALLENGES
+   "Challenges: [PROBLEM1], [PROBLEM2]"
+   "Solutions: [FIX1], [FIX2]"
+
+5. MONITORING & FEEDBACK
+   "We monitor: [METRICS]"
+   "If performance degrades: [ACTION]"
+
+════════════════════════════════════════════════════════════════════════════
+
+REMEMBER:
+══════════
+✓ Show understanding of connections (Session 7 → 8 → 9, etc.)
+✓ Explain reasoning (not just what, but why)
+✓ Acknowledge tradeoffs (accuracy vs speed, etc.)
+✓ Think practical (what actually works in real world)
+✓ Consider ethics/fairness (not just technical)
+✓ Address monitoring (what could go wrong?)
+
+COMMON MISTAKES TO AVOID:
+═════════════════════════
+✗ Just listing concepts without connecting
+✗ Ignoring practical constraints (cost, time, complexity)
+✗ Forgetting about deployment/monitoring
+✗ Not discussing fairness/ethics
+✗ Assuming perfect data (handle missing, biased, etc.)
+✗ Not justifying decisions (why this over alternatives?)
+
+================================================================================
+END OF MASTER GUIDE
+================================================================================
+
+USE THIS GUIDE:
+1. Read scenario
+2. Use decision framework
+3. Use concept explanations
+4. Use justification template
+5. Write your answer connecting all 3
+
+Good luck on your exam! Remember: Show your reasoning!
